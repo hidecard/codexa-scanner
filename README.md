@@ -58,7 +58,7 @@ For development, run `wails dev` from the repository root after installing depen
 
 ## Documentation
 
-Start with the [User Guide](docs/user-guide.md). Feature-specific documentation is available for the [Port Scanner](docs/port-scanner.md), [Web Audit](docs/web-audit.md), [Headless CLI](docs/cli.md), [Subdomain Discovery](docs/subdomain-discovery.md), [Path Fuzzer](docs/path-fuzzer.md), [TLS Inspector](docs/tls-inspector.md), [DNS Intelligence](docs/dns-intelligence.md), [IP Information](docs/ip-information.md), and [History and Reports](docs/history-and-reports.md), plus the [Latest Threat & CVE Feed](docs/cve-feed.md) guide and the [Engagement Workflows](docs/engagement-workflows.md) guide. The complete documentation index is in [`docs/README.md`](docs/README.md).
+Start with the [User Guide](docs/user-guide.md). Feature-specific documentation is available for the [Port Scanner](docs/port-scanner.md), [Web Audit](docs/web-audit.md), [Headless CLI](docs/cli.md), [Subdomain Discovery](docs/subdomain-discovery.md), [Path Fuzzer](docs/path-fuzzer.md), [TLS Inspector](docs/tls-inspector.md), [DNS Intelligence](docs/dns-intelligence.md), [IP Information](docs/ip-information.md), and [History and Reports](docs/history-and-reports.md), plus the [Latest Threat & CVE Feed](docs/cve-feed.md) guide and the [Engagement Workflows](docs/engagement-workflows.md) guide. See a real [demo scan of atuthin.com](docs/demo-atuthin-scan.md) (owner-authorized, 2026-12-17). The complete documentation index is in [`docs/README.md`](docs/README.md).
 
 ## CI artifacts and releases (v1.2.0)
 
