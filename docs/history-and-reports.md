@@ -2,7 +2,7 @@
 
 ## What this module does
 
-History keeps scan results locally in SQLite and lets you inspect recent records. The same database also stores the optional `cve_feed` cache used by the Dashboard threat feed; feed records are not uploaded and do not count toward the 2,000 scan-history record cap. It compares the latest two port snapshots for a normalized target and reports new and removed ports. Web Audit snapshots can be compared for the same normalized URL when two comparable `http` records exist. Exports use a shared, versioned report model with bounded redaction.
+History keeps scan results locally in SQLite and lets you inspect recent records. The same database also stores the optional `cve_feed` cache used by the Dashboard threat feed; feed records are not uploaded and do not count toward the 2,000 scan-history record cap. It compares the latest two port snapshots for a normalized target and reports new and removed ports. Web Audit snapshots can be compared for the same normalized URL when two comparable `http` records exist. Any two saved entries of the same scan type, target, and workspace can also be compared directly (snapshot comparison, below). Exports use a shared, versioned report model with bounded redaction.
 
 ## Step-by-step: review history
 
@@ -11,6 +11,7 @@ History keeps scan results locally in SQLite and lets you inspect recent records
 3. Enter the target used for a port scan in **Target for port diff** and refresh to compare the latest two port snapshots. Read the latest and previous timestamps. `NEW PORT DETECTED` means the port was in the newest snapshot but not the previous one; `Closed` means the reverse.
 4. To compare Web Audit snapshots, enter the audited URL (same target key) in the diff target field and select **Compare Web Audit Diff** (or refresh). The diff shows grade/risk/status changes, missing-header and finding ID additions/resolutions, and certificate days-remaining delta when available.
 5. Expand a history row to inspect its stored JSON result. Use **Export** on a row for that record, or **Delete** to remove it (confirmation required). Use the scan type and target shown in the row to distinguish records.
+5b. To compare any two snapshots, select exactly two records of the same scan type, target, and workspace and choose **Compare Selected Snapshots (2/2)**. The unified diff shows, per type: ports opened/closed and service version changes; security headers added/removed and findings new/resolved; DNS record changes (A/AAAA/MX/NS/TXT/SPF/DMARC/PTR); new/gone subdomains and takeover clues; TLS certificate replaced/expiring, SAN, version, and cipher changes; discovered paths; IP/RDAP changes; CIDR live hosts and host ports. Mismatched type/target/workspace selections are rejected with an explanation.
 6. Select the checkboxes on the records you want to include in one engagement deliverable. Use **Engagement JSON** or **Engagement PDF**; the button count shows how many records are selected. Selection can include different targets and scan types (ports, Web Audit, TLS, DNS, subdomains, path checks, and IP information).
 
 A diff is available only when two comparable snapshots exist for the normalized target. It is not a general network comparison and does not prove that a service changed permanently.
