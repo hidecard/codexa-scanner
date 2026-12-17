@@ -6,3 +6,8 @@
 *.log
 .DS_Store
 /frontend/coverage/
+
+# Built binaries (release assets, not source)
+/*.exe
+/*.deb
+/*.dmg
