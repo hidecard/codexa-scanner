@@ -1651,6 +1651,107 @@ export namespace main {
 	        this.tlsCipher = source["tlsCipher"];
 	    }
 	}
+	export class DiffChange {
+	    label: string;
+	    from: string;
+	    to: string;
+
+	    static createFrom(source: any = {}) {
+	        return new DiffChange(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.label = source["label"];
+	        this.from = source["from"];
+	        this.to = source["to"];
+	    }
+	}
+
+	export class DiffSection {
+	    title: string;
+	    added: string[];
+	    removed: string[];
+	    changed: DiffChange[];
+
+	    static createFrom(source: any = {}) {
+	        return new DiffSection(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.added = source["added"];
+	        this.removed = source["removed"];
+	        this.changed = this.convertValues(source["changed"], DiffChange);
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+	export class SnapshotDiff {
+	    scanType: string;
+	    target: string;
+	    olderId: number;
+	    newerId: number;
+	    // Go type: time
+	    olderAt: any;
+	    // Go type: time
+	    newerAt: any;
+	    sections: DiffSection[];
+	    note?: string;
+
+	    static createFrom(source: any = {}) {
+	        return new SnapshotDiff(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.scanType = source["scanType"];
+	        this.target = source["target"];
+	        this.olderId = source["olderId"];
+	        this.newerId = source["newerId"];
+	        this.olderAt = this.convertValues(source["olderAt"], null);
+	        this.newerAt = this.convertValues(source["newerAt"], null);
+	        this.sections = this.convertValues(source["sections"], DiffSection);
+	        this.note = source["note"];
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
 	export class PortScanDiff {
 	    target: string;
 	    // Go type: time
