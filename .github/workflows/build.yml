@@ -13,7 +13,7 @@ permissions:
 
 env:
   APP_VERSION: '1.2.0'
-  WAILS_VERSION: 'v2.17.1'
+  WAILS_VERSION: 'v2.17.2'
   GO_VERSION: '1.26.12'
 
 jobs:
@@ -21,8 +21,8 @@ jobs:
     name: Dependency security & SBOM
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -64,7 +64,7 @@ jobs:
         run: npx -y @cyclonedx/cyclonedx-npm@3 --output-format JSON --output-file ../sbom-npm.cdx.json
       - name: Upload SBOMs
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-sbom
           path: |
@@ -75,8 +75,8 @@ jobs:
   linux-deb:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -102,7 +102,7 @@ jobs:
       - name: Package DEB
         run: nfpm package --config nfpm.yaml --packager deb --target "build/bin/CodexaScanner_${APP_VERSION}_amd64.deb"
       - name: Upload DEB
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-linux-amd64-deb
           path: build/bin/CodexaScanner_${{ env.APP_VERSION }}_amd64.deb
@@ -111,8 +111,8 @@ jobs:
   windows-exe:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -134,7 +134,7 @@ jobs:
           go test ./...
           go vet ./...
       - name: Upload EXE
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-windows-amd64-exe
           path: build/bin/CodexaScanner.exe
@@ -154,8 +154,8 @@ jobs:
             runner: macos-15
             wails_platform: darwin/arm64
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -191,7 +191,7 @@ jobs:
             "build/bin/CodexaScanner-${{ matrix.arch }}.dmg"
           test -s "build/bin/CodexaScanner-${{ matrix.arch }}.dmg"
       - name: Upload macOS DMG
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-macos-${{ matrix.arch }}-dmg
           path: build/bin/CodexaScanner-${{ matrix.arch }}.dmg
@@ -208,7 +208,7 @@ jobs:
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release-assets
       - name: Prepare release assets
@@ -236,7 +236,7 @@ jobs:
           cd dist
           cosign sign-blob --yes SHA256SUMS.txt --bundle SHA256SUMS.txt.cosign.bundle
       - name: Upload checksums
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-checksums
           path: |
@@ -264,8 +264,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: release-assets
       - name: Prepare release assets
@@ -275,7 +275,7 @@ jobs:
           mkdir -p dist
           find release-assets -type f \( -name '*.deb' -o -name '*.exe' -o -name '*.dmg' -o -name 'SHA256SUMS.txt' -o -name 'SHA256SUMS.txt.cosign.bundle' -o -name 'sbom-*.cdx.json' \) -exec cp {} dist/ \;
           ls -la dist
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Codexa Scanner ${{ github.ref_name }}
           files: dist/*
