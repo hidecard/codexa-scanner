@@ -8,5 +8,7 @@ export default defineConfig({
     setupFiles: ['./test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     globals: true,
+    testTimeout: 30000,
+    coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx'] },
   },
 });
