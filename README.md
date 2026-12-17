@@ -80,6 +80,10 @@ Frontend dependencies are pinned with a committed lockfile to reduce build drift
 
 `codexa-scanner`, `security`, `network-scanner`, `port-scanner`, `http-security`, `cve`, `cisa-kev`, `nvd`, `wails`, `golang`, `react`, `typescript`, `reconnaissance`
 
+## License
+
+[MIT](LICENSE) © 2026 Arkar Yan
+
 ## Disclaimer
 
 This software is provided for authorized testing, education, and defensive security work. You are responsible for obtaining permission, complying with applicable laws, and respecting target scope and rate limits. The authors accept no liability for misuse or damage.
