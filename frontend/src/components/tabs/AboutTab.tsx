@@ -12,7 +12,7 @@ export function AboutTab({ activeTab }: AboutTabProps) {
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-4">
             <div className="flex items-center gap-4">
-              <img src="/logo.svg" alt="" className="h-16 w-16 rounded-xl ring-1 ring-emerald-500/30 shadow-sm shadow-emerald-950/40" />
+              <img src="/logo.svg" alt="" className="h-16 w-16 rounded-xl ring-1 ring-emerald-500/30 shadow-xs shadow-emerald-950/40" />
               <div>
                 <h2 className="text-xl font-bold tracking-[0.14em] text-emerald-400">CODEXA SCANNER</h2>
                 <p className="text-sm text-slate-400">Authorized Network & Web Security Assessment</p>

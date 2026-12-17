@@ -43,7 +43,7 @@ export function CveFeedTab({ activeTab, cveFeedError, cveFeedFilter, cveFeedLast
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap gap-2">
                 {(['ALL', 'KEV', 'CRITICAL', 'AFFECTED'] as const).map((f) => (
-                  <button key={f} type="button" onClick={() => { setCVEFeedFilter(f); void loadCVEFeed(); }} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${cveFeedFilter === f ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/60' : 'bg-slate-950 border border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
+                  <button key={f} type="button" onClick={() => { setCVEFeedFilter(f); void loadCVEFeed(); }} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${cveFeedFilter === f ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-950/60' : 'bg-slate-950 border border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
                     {f === 'ALL' ? 'All Recent' : f === 'KEV' ? '⚠️ CISA Exploited' : f === 'CRITICAL' ? '🔴 Critical Only' : '🎯 Affects My Targets'}
                   </button>
                 ))}
