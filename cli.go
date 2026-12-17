@@ -13,13 +13,14 @@ import (
 )
 
 type cliAuditOptions struct {
-	URLs         []string
-	FailOn       string
-	JSONPath     string
-	SARIFPath    string
-	AllowPrivate bool
-	Timeout      int
-	RulesPath    string
+	URLs           []string
+	FailOn         string
+	JSONPath       string
+	SARIFPath      string
+	AllowPrivate   bool
+	Timeout        int
+	RulesPath      string
+	NotifyTelegram bool
 }
 
 type stringListFlag []string
@@ -43,6 +44,7 @@ func parseAuditArgs(args []string, stderr io.Writer) (cliAuditOptions, error) {
 	set.StringVar(&options.SARIFPath, "sarif", "", "write a SARIF 2.1.0 report to this path (use - for stdout)")
 	set.BoolVar(&options.AllowPrivate, "allow-private", false, "allow private/loopback lab targets for this run")
 	set.IntVar(&options.Timeout, "timeout", options.Timeout, "per-request timeout in seconds (3–60)")
+	set.BoolVar(&options.NotifyTelegram, "notify-telegram", false, "send a Telegram summary using TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID env vars")
 	set.StringVar(&options.RulesPath, "rules", "", "path to custom rules file (YAML or JSON) for secret patterns, header rules, and path wordlists")
 	if err := set.Parse(args); err != nil {
 		return options, err
@@ -213,6 +215,24 @@ func runAudit(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "SARIF report: %s\n", options.SARIFPath)
 		}
 	}
+	if options.NotifyTelegram {
+		token, chatID := os.Getenv("TELEGRAM_BOT_TOKEN"), os.Getenv("TELEGRAM_CHAT_ID")
+		if token == "" || chatID == "" {
+			fmt.Fprintln(stderr, "codexa-scanner audit: --notify-telegram needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
+			return 2
+		}
+		var lines []string
+		for _, result := range results {
+			if result.Error != "" {
+				lines = append(lines, fmt.Sprintf("ERROR %s: %s", result.URL, result.Error))
+			} else {
+				lines = append(lines, fmt.Sprintf("Grade %s | risk %d/100 | %s", result.Grade, result.RiskScore, result.URL))
+			}
+		}
+		if err := sendTelegramMessage(token, chatID, "Codexa Scanner audit\n"+strings.Join(lines, "\n")); err != nil {
+			fmt.Fprintf(stderr, "codexa-scanner audit: telegram notify failed: %v\n", err)
+		}
+	}
 	for _, result := range results {
 		if result.Error != "" {
 			return 2
@@ -241,7 +261,7 @@ func runCLI(args []string, stdout, stderr io.Writer) int {
 		args = args[1:]
 	}
 	if command == "help" || command == "--help" || command == "-h" {
-		fmt.Fprintln(stdout, "Codexa Scanner headless mode\n\nUsage:\n  codexa-scanner audit --url <http(s)://target> [--url <target> ...] [--fail-on high] [--json report.json] [--sarif report.sarif] [--rules rules.yaml]\n  codexa-scanner import nmap-xml <file.xml> [--json report.json]\n  codexa-scanner import subdomains <file.txt> [--json report.json]\n  codexa-scanner inspect <url> [--method GET|HEAD|OPTIONS] [--header 'Key: Value'] [--allow-private] [--timeout 10] [--json -]\n  codexa-scanner audit --help\n  codexa-scanner import --help\n  codexa-scanner inspect --help\n\nExit codes: 0 no finding at/above threshold; 1 threshold reached; 2 usage, target, network, or report error.\nPrivate/loopback targets require the explicit --allow-private flag. Commands are bounded Web Audits; only use targets you are authorized to assess.")
+		fmt.Fprintln(stdout, "Codexa Scanner headless mode\n\nUsage:\n  codexa-scanner audit --url <http(s)://target> [--url <target> ...] [--fail-on high] [--json report.json] [--sarif report.sarif] [--rules rules.yaml] [--notify-telegram]\n  codexa-scanner import nmap-xml <file.xml> [--json report.json]\n  codexa-scanner import subdomains <file.txt> [--json report.json]\n  codexa-scanner inspect <url> [--method GET|HEAD|OPTIONS] [--header 'Key: Value'] [--allow-private] [--timeout 10] [--json -]\n  codexa-scanner audit --help\n  codexa-scanner import --help\n  codexa-scanner inspect --help\n\nExit codes: 0 no finding at/above threshold; 1 threshold reached; 2 usage, target, network, or report error.\nPrivate/loopback targets require the explicit --allow-private flag. Commands are bounded Web Audits; only use targets you are authorized to assess.")
 		return 0
 	}
 	if command == "import" {
@@ -272,7 +292,7 @@ func runCLI(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Fprintln(stdout, "Usage: codexa-scanner audit --url <http(s)://target> [--url <target> ...] [--fail-on critical|high|medium|low|info] [--json report.json|-] [--sarif report.sarif|-] [--allow-private] [--timeout 3..60] [--rules rules.yaml]\n\nExit codes: 0 below threshold; 1 threshold reached; 2 invalid input or execution/report error.")
+		fmt.Fprintln(stdout, "Usage: codexa-scanner audit --url <http(s)://target> [--url <target> ...] [--fail-on critical|high|medium|low|info] [--json report.json|-] [--sarif report.sarif|-] [--allow-private] [--timeout 3..60] [--rules rules.yaml] [--notify-telegram]\n\nExit codes: 0 below threshold; 1 threshold reached; 2 invalid input or execution/report error.")
 		return 0
 	}
 	return runAudit(args, stdout, stderr)

@@ -19,6 +19,9 @@ type App struct {
 	nextScanID uint64
 	historyDB  *sql.DB
 
+	schedulerMu   sync.Mutex
+	schedulerStop chan struct{}
+
 	rateMu     sync.Mutex
 	scanPaused bool
 	pauseCond  *sync.Cond
@@ -100,6 +103,7 @@ func (a *App) startup(ctx context.Context) {
 	log.Println("Codexa Scanner: Database opened successfully")
 	a.historyDB = db
 	loadCachedFeedAdvisories(db)
+	a.startScheduler()
 	log.Println("Codexa Scanner: Startup complete")
 }
 
@@ -118,6 +122,7 @@ func (a *App) IsHistoryDBReady() bool {
 }
 
 func (a *App) shutdown(context.Context) {
+	a.stopScheduler()
 	if a.historyDB != nil {
 		if err := a.historyDB.Close(); err != nil {
 			log.Printf("Codexa Scanner: closing scan history: %v", err)
