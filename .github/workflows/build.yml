@@ -14,7 +14,7 @@ permissions:
 env:
   APP_VERSION: '1.1.7'
   WAILS_VERSION: 'v2.17.1'
-  GO_VERSION: '1.26.x'
+  GO_VERSION: '1.26.12'
 
 jobs:
   security:
@@ -34,22 +34,29 @@ jobs:
       - name: govulncheck (Go vulnerabilities)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       - name: Install frontend dependencies
+        if: ${{ !cancelled() }}
         run: npm ci --prefix frontend
       - name: npm audit (high and above)
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm audit --audit-level=high
       - name: npm audit signatures
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm audit signatures
       - name: Frontend tests
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm test
       - name: Generate Go SBOM (CycloneDX)
+        if: ${{ !cancelled() }}
         run: go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.7.0 app -json -output sbom-go.cdx.json .
       - name: Generate Node SBOM (CycloneDX)
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npx -y @cyclonedx/cyclonedx-npm@3 --output-format JSON --output-file ../sbom-npm.cdx.json
       - name: Upload SBOMs
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: codexa-scanner-sbom
