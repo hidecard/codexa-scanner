@@ -31,6 +31,14 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # Node 22 bundles npm 10.9, whose pacote rejects attestation
+      # responses without a keyed publish attestation
+      # (EMISSINGSIGNATUREKEY, npm/cli#10300) — e.g. a CDN edge serving
+      # the provenance-only copy cached right after publish. npm >= 11.19
+      # verifies those correctly, so pin a current npm for the audit
+      # gates below instead of weakening them.
+      - name: Update npm for audit signature verification
+        run: npm install -g npm@11.21.3
       - name: govulncheck (Go vulnerabilities)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       - name: Install frontend dependencies
