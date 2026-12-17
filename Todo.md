@@ -1,8 +1,8 @@
 # Codexa Scanner — Product & Engineering Todo
 
-Last reviewed: 2026-11-20
+Last reviewed: 2026-12-17
 Repository: `hidecard/codexa-scanner`
-Current baseline: commit `b648de6` — Codexa Scanner v1.1.7 documentation and feature release.
+Current baseline: Codexa Scanner v1.2.0 (main CI-green, run #82 at `70de6fe` before the version bump).
 Status rule: `[x]` verified complete; `[ ]` not complete; `[~]` partial/in progress; `[=]` already exists and should not be reimplemented; `[-]` intentionally deferred/not required for the current release scope.
 
 ## Review policy
@@ -269,6 +269,7 @@ For each item, first check the current code and tests, decide whether the work i
 | 2026-11-20 | P20.2 Custom Report Templates & Executive Branding | Completed. | Added `workspace_branding` SQLite table with fields: company_name, auditor_name, client_name, logo_base64, logo_mime_type, executive_summary_template, custom_footer, disclaimer, version (for audit trail). Added `WorkspaceBranding` struct and Wails methods `GetWorkspaceBranding`/`SetWorkspaceBranding`. Integrated into JSON/PDF exports via `ExportJSON`/`ExportPDF` with optional workspaceID parameter. PDF includes branding section with company, auditor, client, executive summary template, custom footer, and disclaimer. `go test ./...`, `go vet ./...`, `npm run build` passed. | Next: P18.4 Scheduled Re-scan, P20.3 Frontend Tests, P20.1 Asset Tree View. |
 | 2026-11-20 | P18.4 Scheduled Re-scan & Cross-Type Diff Monitoring | Completed. | Added `scheduled_scans` SQLite table with cron scheduling, multi-scan-type support (port, http, dns, subdomain, tls), webhook notifications (Slack/Discord/Email). Implemented `ScheduledScan` struct and Wails methods: `CreateScheduledScan`, `ListScheduledScans`, `GetScheduledScan`, `UpdateScheduledScan`, `DeleteScheduledScan`, `RunScheduledScan`. Added cross-type diff engine: `DiffLatestDNSScans`, `DiffLatestTLSInspections`, fixed `DiffLatestSubdomainScans`, and `generateCrossTypeDiffs` aggregating port/web/dns/subdomain/tls diffs. Added synchronous port scan for scheduling. `go test ./...`, `go vet ./...`, `npm run build` passed. | Next: P20.3 Frontend Tests, P20.1 Asset Tree View. |
 | 2026-11-21 | P20.1 Visual Attack Surface / Asset Tree View | Completed. | Added frontend-only read-only asset model from stored history: root-domain grouping, subdomains/takeover clues, ports/services/protocol/version/CVE badges, web endpoints/grades, technologies, APIs, config leaks, advisories, findings, TLS and DNS. Added recursive filter, expand/collapse tree UI, selected-node details, finding drawer navigation, and JSON/SVG/PNG exports. Added Vitest coverage for grouping, filtering, and escaped SVG output. `npm test -- --run`, `npm run build`, `go test ./...`, `go vet ./...` passed. | Next: P20.3 Frontend Tests, P21.2 signing, P21.3 SBOM hardening. |
+| 2026-12-17 | v1.2.0 release prep | Completed. | Closed final 6 Todo items: nav grouping verified, frontend critical-flow tests 13→20 (coverage 46.75%, >70% target not met for App.tsx monolith — noted honestly) with finding triage + re-scan UI wired, cross-type snapshot comparison (`diff.go`), cosign keyless signing + SLSA provenance, CycloneDX SBOMs + govulncheck/npm-audit CI + Dependabot. CI fixes: pinned Go 1.26.12 (stdlib net/http GO-2026-7051/7049/7052), vitest/@vitest/coverage-v8 4.1.12 (dev-only criticals; Vitest 5 needs Node 22), build frontend before Go SBOM (go:embed dist). CI run #82 SUCCESS all jobs incl. security. Version bumped 1.1.7→1.2.0 across workflow, package.json/lock, nfpm.yaml, App.tsx About, README/docs. | Tag v1.2.0 release; verify cosign/SLSA/SBOM assets on the tag run; Dependabot PRs review (close PR #9). |
 
 ## Phase 18 — Security Assessment & Recon Features (High; v1.2.0/v2.0)
 
