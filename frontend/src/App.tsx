@@ -68,6 +68,7 @@ import { PlaybookTab } from './components/tabs/PlaybookTab';
 import { CommandPalette } from './components/tabs/CommandPalette';
 import { FindingDrawer } from './components/tabs/FindingDrawer';
 import { WorkspacesTab } from './components/tabs/WorkspacesTab';
+import { SchedulesTab } from './components/tabs/SchedulesTab';
 import { ImportTab } from './components/tabs/ImportTab';
 import { InspectorTab } from './components/tabs/InspectorTab';
 import { AboutTab } from './components/tabs/AboutTab';
@@ -1065,7 +1066,7 @@ ${rows || '<p>No results.</p>'}
                 <button
                   key={group}
                   type="button"
-                  onClick={() => { setActiveTab(tab.id); if (tab.id === 'history' || tab.id === 'assetTree') void refreshHistory(); if (tab.id === 'workspaces') void loadWorkspaces(); }}
+                  onClick={() => { setActiveTab(tab.id); if (tab.id === 'history' || tab.id === 'assetTree') void refreshHistory(); if (tab.id === 'workspaces' || tab.id === 'schedules') void loadWorkspaces(); }}
                   aria-pressed={activeTab === tab.id}
                   className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     activeTab === tab.id ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
@@ -1118,7 +1119,7 @@ ${rows || '<p>No results.</p>'}
                             return next;
                           });
                           if (tab.id === 'history') void refreshHistory();
-                          if (tab.id === 'workspaces') void loadWorkspaces();
+                          if (tab.id === 'workspaces' || tab.id === 'schedules') void loadWorkspaces();
                         }}
                         aria-pressed={activeTab === tab.id}
                         className={`rounded px-2.5 py-1.5 text-[11px] font-medium transition-colors text-left ${
@@ -1157,6 +1158,7 @@ ${rows || '<p>No results.</p>'}
       <CommandPalette commandPaletteOpen={commandPaletteOpen} isPaused={isPaused} loadCVEFeed={loadCVEFeed} loadWorkspaces={loadWorkspaces} paletteQuery={paletteQuery} refreshHistory={refreshHistory} setActiveTab={setActiveTab} setCommandPaletteOpen={setCommandPaletteOpen} setPaletteQuery={setPaletteQuery} syncCVEFeed={syncCVEFeed} togglePause={togglePause} />
       <FindingDrawer detectedTechStack={detectedTechStack} findingDrawerHistoryId={findingDrawerHistoryId} findingDrawerId={findingDrawerId} findingNotes={findingNotes} findingTags={findingTags} guideList={guideList} guideText={guideText} handleSetFindingNote={handleSetFindingNote} handleSetFindingTag={handleSetFindingTag} lookupGuide={lookupGuide} newNote={newNote} newTag={newTag} playbookLang={playbookLang} playbookStack={playbookStack} remediationKB={remediationKB} setFindingDrawerId={setFindingDrawerId} setNewNote={setNewNote} setNewTag={setNewTag} setPlaybookLang={setPlaybookLang} setPlaybookStack={setPlaybookStack} />
       <WorkspacesTab activeTab={activeTab} formatHistoryResult={formatHistoryResult} handleAssignHistoryToWorkspace={handleAssignHistoryToWorkspace} handleCreateWorkspace={handleCreateWorkspace} handleDeleteWorkspace={handleDeleteWorkspace} historyEntries={historyEntries} newWorkspaceDesc={newWorkspaceDesc} newWorkspaceName={newWorkspaceName} selectedHistoryIds={selectedHistoryIds} selectedWorkspaceID={selectedWorkspaceID} setHistoryEntries={setHistoryEntries} setNewWorkspaceDesc={setNewWorkspaceDesc} setNewWorkspaceName={setNewWorkspaceName} setSelectedWorkspaceID={setSelectedWorkspaceID} toggleHistorySelection={toggleHistorySelection} workspaceError={workspaceError} workspaces={workspaces} />
+      <SchedulesTab activeTab={activeTab} workspaces={workspaces} />
       <ImportTab activeTab={activeTab} handleImportNmap={handleImportNmap} handleImportSubdomains={handleImportSubdomains} importError={importError} importNmapText={importNmapText} importSubdomainsText={importSubdomainsText} nmapImportResult={nmapImportResult} selectedWorkspaceID={selectedWorkspaceID} setImportNmapFile={setImportNmapFile} setImportNmapText={setImportNmapText} setImportSubdomainsFile={setImportSubdomainsFile} setImportSubdomainsText={setImportSubdomainsText} subdomainImportResult={subdomainImportResult} />
       <InspectorTab activeTab={activeTab} handleInspect={handleInspect} handleReplay={handleReplay} inspectAllowPrivate={inspectAllowPrivate} inspectError={inspectError} inspectHeaders={inspectHeaders} inspectMethod={inspectMethod} inspectResult={inspectResult} inspectTimeout={inspectTimeout} inspectURL={inspectURL} isInspecting={isInspecting} parseCustomHeaders={parseCustomHeaders} setInspectAllowPrivate={setInspectAllowPrivate} setInspectError={setInspectError} setInspectHeaders={setInspectHeaders} setInspectMethod={setInspectMethod} setInspectResult={setInspectResult} setInspectTimeout={setInspectTimeout} setInspectURL={setInspectURL} />
       <AboutTab activeTab={activeTab} />

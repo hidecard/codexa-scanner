@@ -48,6 +48,16 @@ vi.mock('../wailsjs/go/main/App', () => ({
   InspectHTTP: vi.fn(),
   ReplayHTTPRequest: vi.fn(),
   SyncLatestCVEs: vi.fn(),
+  CreateScheduledScan: vi.fn(),
+  ListScheduledScans: vi.fn(),
+  DeleteScheduledScan: vi.fn(),
+  RunScheduledScan: vi.fn(),
+  UpdateScheduledScan: vi.fn(),
+  SetScheduleAlertMode: vi.fn(),
+  GetAlertSettings: vi.fn(),
+  SaveAlertSettings: vi.fn(),
+  SendTelegramTest: vi.fn(),
+  SendDiscordTest: vi.fn(),
   GetLatestThreatFeed: vi.fn(),
   SyncLiveCVEFeed: vi.fn(),
   GetCachedCVEFeed: vi.fn(),
@@ -329,8 +339,8 @@ describe('App Component - Critical Flows', () => {
         const nav = screen.getByRole('navigation', { name: /scanner modules/i });
         nav.querySelectorAll('div.absolute button').forEach((b) => seen.push(b.textContent || ''));
       }
-      expect(seen).toHaveLength(16);
-      expect(new Set(seen).size).toBe(16);
+      expect(seen).toHaveLength(17);
+      expect(new Set(seen).size).toBe(17);
     });
 
     it('should open the Visual Attack Surface Asset Tree view', () => {
