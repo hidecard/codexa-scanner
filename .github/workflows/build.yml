@@ -13,10 +13,51 @@ permissions:
 
 env:
   APP_VERSION: '1.1.7'
-  WAILS_VERSION: 'v2.10.2'
-  GO_VERSION: '1.23.x'
+  WAILS_VERSION: 'v2.17.1'
+  GO_VERSION: '1.26.x'
 
 jobs:
+  security:
+    name: Dependency security & SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: govulncheck (Go vulnerabilities)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+      - name: npm audit (high and above)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: npm audit signatures
+        working-directory: frontend
+        run: npm audit signatures
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+      - name: Generate Go SBOM (CycloneDX)
+        run: go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.7.0 app -json -output sbom-go.cdx.json .
+      - name: Generate Node SBOM (CycloneDX)
+        working-directory: frontend
+        run: npx -y @cyclonedx/cyclonedx-npm@3 --output-format JSON --output-file ../sbom-npm.cdx.json
+      - name: Upload SBOMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: codexa-scanner-sbom
+          path: |
+            sbom-go.cdx.json
+            sbom-npm.cdx.json
+          if-no-files-found: error
+
   linux-deb:
     runs-on: ubuntu-22.04
     steps:
@@ -147,6 +188,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
     needs: [linux-deb, windows-exe, macos-dmg]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      hashes: ${{ steps.hash.outputs.hashes }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -159,22 +205,47 @@ jobs:
           find release-assets -type f \( -name '*.deb' -o -name '*.exe' -o -name '*.dmg' \) -exec cp {} dist/ \;
           ls -la dist
       - name: Generate SHA256SUMS
+        id: hash
         shell: bash
         run: |
           set -euo pipefail
           cd dist
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          echo "hashes=$(sha256sum *.deb *.exe *.dmg | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+      - name: Sign SHA256SUMS (keyless OIDC)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          cosign sign-blob --yes SHA256SUMS.txt --bundle SHA256SUMS.txt.cosign.bundle
       - name: Upload checksums
         uses: actions/upload-artifact@v4
         with:
           name: codexa-scanner-checksums
-          path: dist/SHA256SUMS.txt
+          path: |
+            dist/SHA256SUMS.txt
+            dist/SHA256SUMS.txt.cosign.bundle
           if-no-files-found: error
+
+  provenance:
+    name: SLSA provenance
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
+    needs: [checksums]
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.checksums.outputs.hashes }}
+      upload-assets: true
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
-    needs: [linux-deb, windows-exe, macos-dmg, checksums]
+    needs: [linux-deb, windows-exe, macos-dmg, checksums, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -188,7 +259,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find release-assets -type f \( -name '*.deb' -o -name '*.exe' -o -name '*.dmg' -o -name 'SHA256SUMS.txt' \) -exec cp {} dist/ \;
+          find release-assets -type f \( -name '*.deb' -o -name '*.exe' -o -name '*.dmg' -o -name 'SHA256SUMS.txt' -o -name 'SHA256SUMS.txt.cosign.bundle' -o -name 'sbom-*.cdx.json' \) -exec cp {} dist/ \;
           ls -la dist
       - uses: softprops/action-gh-release@v2
         with:
