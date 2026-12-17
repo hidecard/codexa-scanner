@@ -22,6 +22,8 @@ export function DiffLatestCIDRSweepScans(arg1:string):Promise<main.CIDRSweepDiff
 
 export function DiffLatestDNSIntelligenceScans(arg1:string):Promise<main.DNSIntelligenceDiff>;
 
+export function DiffHistoryEntries(arg1:number,arg2:number):Promise<main.SnapshotDiff>;
+
 export function DiffLatestIPInformationScans(arg1:string):Promise<main.IPInformationDiff>;
 
 export function DiffLatestPathFuzzScans(arg1:string):Promise<main.PathFuzzDiff>;

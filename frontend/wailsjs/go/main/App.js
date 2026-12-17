@@ -42,6 +42,10 @@ export function DiffLatestDNSIntelligenceScans(arg1) {
   return window['go']['main']['App']['DiffLatestDNSIntelligenceScans'](arg1);
 }
 
+export function DiffHistoryEntries(arg1, arg2) {
+  return window['go']['main']['App']['DiffHistoryEntries'](arg1, arg2);
+}
+
 export function DiffLatestIPInformationScans(arg1) {
   return window['go']['main']['App']['DiffLatestIPInformationScans'](arg1);
 }
