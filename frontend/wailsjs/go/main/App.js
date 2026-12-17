@@ -221,3 +221,43 @@ export function SyncLiveCVEFeed(arg1) {
 export function UpdateHistoryWorkspace(arg1, arg2) {
   return window['go']['main']['App']['UpdateHistoryWorkspace'](arg1, arg2);
 }
+
+export function CreateScheduledScan(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
+  return window['go']['main']['App']['CreateScheduledScan'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+}
+
+export function ListScheduledScans(arg1) {
+  return window['go']['main']['App']['ListScheduledScans'](arg1);
+}
+
+export function DeleteScheduledScan(arg1) {
+  return window['go']['main']['App']['DeleteScheduledScan'](arg1);
+}
+
+export function RunScheduledScan(arg1) {
+  return window['go']['main']['App']['RunScheduledScan'](arg1);
+}
+
+export function UpdateScheduledScan(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
+  return window['go']['main']['App']['UpdateScheduledScan'](arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
+}
+
+export function SetScheduleAlertMode(arg1, arg2) {
+  return window['go']['main']['App']['SetScheduleAlertMode'](arg1, arg2);
+}
+
+export function GetAlertSettings() {
+  return window['go']['main']['App']['GetAlertSettings']();
+}
+
+export function SaveAlertSettings(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveAlertSettings'](arg1, arg2, arg3);
+}
+
+export function SendTelegramTest() {
+  return window['go']['main']['App']['SendTelegramTest']();
+}
+
+export function SendDiscordTest() {
+  return window['go']['main']['App']['SendDiscordTest']();
+}

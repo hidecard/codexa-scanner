@@ -111,3 +111,13 @@ export function SyncLatestCVEs():Promise<main.CVEFeedSyncResult>;
 export function SyncLiveCVEFeed(arg1:string):Promise<main.CVEFeedSummary>;
 
 export function UpdateHistoryWorkspace(arg1:number,arg2:number):Promise<void>;
+export function CreateScheduledScan(arg1:any,arg2:any,arg3:any,arg4:any,arg5:any,arg6:any,arg7:any):Promise<any>;
+export function ListScheduledScans(arg1:any):Promise<any>;
+export function DeleteScheduledScan(arg1:any):Promise<any>;
+export function RunScheduledScan(arg1:any):Promise<any>;
+export function UpdateScheduledScan(arg1:any,arg2:any,arg3:any,arg4:any,arg5:any,arg6:any,arg7:any,arg8:any):Promise<any>;
+export function SetScheduleAlertMode(arg1:any,arg2:any):Promise<any>;
+export function GetAlertSettings():Promise<any>;
+export function SaveAlertSettings(arg1:any,arg2:any,arg3:any):Promise<any>;
+export function SendTelegramTest():Promise<any>;
+export function SendDiscordTest():Promise<any>;
