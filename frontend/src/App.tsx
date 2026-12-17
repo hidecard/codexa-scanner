@@ -1043,13 +1043,13 @@ ${rows || '<p>No results.</p>'}
       {/* Top Navbar */}
       <header className="mb-5 flex w-full min-w-0 max-w-full flex-col gap-4 border-b border-slate-800 pb-4 sm:mb-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <img src="/logo.svg" alt="" className="h-10 w-10 shrink-0 rounded-xl ring-1 ring-emerald-500/30 shadow-sm shadow-emerald-950/40" />
+          <img src="/logo.svg" alt="" className="h-10 w-10 shrink-0 rounded-xl ring-1 ring-emerald-500/30 shadow-xs shadow-emerald-950/40" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-base font-bold tracking-[0.14em] text-emerald-400 sm:text-lg">CODEXA SCANNER</h1>
               <span className={`h-2.5 w-2.5 rounded-full ${isScanning || isAnalyzing || isReconBusy || isHistoryBusy ? 'bg-amber-400 animate-ping' : 'bg-emerald-500'}`} title={isScanning || isAnalyzing || isReconBusy || isHistoryBusy ? 'Busy' : 'Ready'} />
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-500 sm:text-xs">Authorized Network &amp; Web Security Assessment</p>
+            <p className="text-[11px] leading-relaxed text-slate-500 sm:text-xs sm:leading-4">Authorized Network &amp; Web Security Assessment</p>
           </div>
         </div>
 
@@ -1069,7 +1069,7 @@ ${rows || '<p>No results.</p>'}
                   onClick={() => { setActiveTab(tab.id); if (tab.id === 'history' || tab.id === 'assetTree') void refreshHistory(); if (tab.id === 'workspaces' || tab.id === 'schedules') void loadWorkspaces(); }}
                   aria-pressed={activeTab === tab.id}
                   className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                    activeTab === tab.id ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                    activeTab === tab.id ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -1097,7 +1097,7 @@ ${rows || '<p>No results.</p>'}
                   }}
                   aria-expanded={isExpanded}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                    isGroupActive ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                    isGroupActive ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   {groupData.label}
