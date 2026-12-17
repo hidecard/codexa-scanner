@@ -3013,7 +3013,7 @@ return (
               <div>
                 <h2 className="text-xl font-bold tracking-[0.14em] text-emerald-400">CODEXA SCANNER</h2>
                 <p className="text-sm text-slate-400">Authorized Network & Web Security Assessment</p>
-                <p className="text-xs text-slate-500 mt-1">Version 1.1.7</p>
+                <p className="text-xs text-slate-500 mt-1">Version 1.2.0</p>
               </div>
             </div>
             <hr className="border-slate-800" />
