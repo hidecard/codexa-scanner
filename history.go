@@ -1224,8 +1224,8 @@ func (a *App) DiffLatestCIDRSweepScans(target string) CIDRSweepDiff {
 	latest, previous := snaps[0], snaps[1]
 	diff.LatestAt = latest.at
 	diff.PreviousAt = previous.at
-	prevHosts := toStringSet(latest.result["hosts"])
-	latestHosts := toStringSet(previous.result["hosts"])
+	prevHosts := toStringSet(previous.result["hosts"])
+	latestHosts := toStringSet(latest.result["hosts"])
 	for v := range latestHosts {
 		if _, ok := prevHosts[v]; !ok {
 			diff.NewHosts = append(diff.NewHosts, v)
@@ -1238,8 +1238,8 @@ func (a *App) DiffLatestCIDRSweepScans(target string) CIDRSweepDiff {
 	}
 	sort.Strings(diff.NewHosts)
 	sort.Strings(diff.RemovedHosts)
-	prevPorts := toIntSet(latest.result["ports"])
-	latestPorts := toIntSet(previous.result["ports"])
+	prevPorts := toIntSet(previous.result["ports"])
+	latestPorts := toIntSet(latest.result["ports"])
 	for v := range latestPorts {
 		if _, ok := prevPorts[v]; !ok {
 			diff.NewPorts = append(diff.NewPorts, v)

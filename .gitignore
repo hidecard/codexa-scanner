@@ -5,3 +5,4 @@
 /build/bin/
 *.log
 .DS_Store
+/frontend/coverage/
