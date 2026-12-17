@@ -61,21 +61,21 @@ For development, run `wails dev` from the repository root after installing depen
 
 Start with the [User Guide](docs/user-guide.md). Feature-specific documentation is available for the [Port Scanner](docs/port-scanner.md), [Web Audit](docs/web-audit.md), [Headless CLI](docs/cli.md), [Subdomain Discovery](docs/subdomain-discovery.md), [Path Fuzzer](docs/path-fuzzer.md), [TLS Inspector](docs/tls-inspector.md), [DNS Intelligence](docs/dns-intelligence.md), [IP Information](docs/ip-information.md), and [History and Reports](docs/history-and-reports.md), plus the [Latest Threat & CVE Feed](docs/cve-feed.md) guide and the [Engagement Workflows](docs/engagement-workflows.md) guide. See a real [demo scan of atuthin.com](docs/demo-atuthin-scan.md) (owner-authorized, 2026-12-17). The complete documentation index is in [`docs/README.md`](docs/README.md).
 
-## CI artifacts and releases (v1.2.1)
+## CI artifacts and releases (v1.3.0)
 
-Version 1.2.1 highlights: fewer false positives (OAuth context/dedupe, third-party script origins, React/Svelte fingerprint), app.go/App.tsx monoliths split by domain with no behavior change, MIT license, consolidated Dependabot bumps, and a published owner-authorized [demo scan of atuthin.com](docs/demo-atuthin-scan.md).
+Version 1.3.0 highlights: **scheduled re-scan with Telegram/Discord alerts** (Schedules tab, EN/Myanmar; worsening-only alerts on grade drop, risk increase, or new High/Critical findings; CLI `audit --notify-telegram` — note the app must be running for schedules to fire), Tailwind CSS v4 migration (@tailwindcss/vite, CSS-first, screenshot-verified), and toolchain updates (Node 22, Vitest 5, jest-dom 8, jsdom 31, vite 8.4.3; CI security job pins npm 11.21.3 for audit signatures).
 
 GitHub Actions (`.github/workflows/build.yml`) runs on pushes to `main`, pull requests, and version tags (`v*`).
 
 - **Permissions:** least-privilege by default (`contents: read`); only the tag-release job is granted `contents: write`.
-- **Linux (`ubuntu-22.04`):** builds the app, runs `go test -race ./...` and `go vet ./...`, and packages `CodexaScanner_1.2.1_amd64.deb`.
+- **Linux (`ubuntu-22.04`):** builds the app, runs `go test -race ./...` and `go vet ./...`, and packages `CodexaScanner_1.3.0_amd64.deb`.
 - **Windows (`windows-latest`):** builds portable `CodexaScanner.exe` and runs `go test ./...` and `go vet ./...`.
 - **macOS:** builds both Intel (`amd64`, `macos-13`) and Apple Silicon (`arm64`, `macos-15`) application bundles, then packages `CodexaScanner-amd64.dmg` and `CodexaScanner-arm64.dmg`.
-- **Release (tag `v1.2.1` / `v*`):** attaches `.deb`, `.exe`, both `.dmg` assets, `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
+- **Release (tag `v1.3.0` / `v*`):** attaches `.deb`, `.exe`, both `.dmg` assets, `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
 
 The macOS DMGs are currently unsigned and not notarized. On a clean Mac, open the DMG, drag **CodexaScanner.app** to **Applications**, then use **Open** from the Finder context menu the first time if Gatekeeper blocks the unsigned app.
 
-Frontend dependencies are pinned with a committed lockfile to reduce build drift. The `v1.2.1` release is available at https://github.com/hidecard/codexa-scanner/releases/tag/v1.2.1. Download build artifacts from the Actions run or the GitHub Release assets.  For clean-machine install/upgrade/uninstall and SQLite history data-retention verification steps, see [docs/release-verification.md](docs/release-verification.md).
+Frontend dependencies are pinned with a committed lockfile to reduce build drift. The `v1.3.0` release is available at https://github.com/hidecard/codexa-scanner/releases/tag/v1.3.0. Download build artifacts from the Actions run or the GitHub Release assets.  For clean-machine install/upgrade/uninstall and SQLite history data-retention verification steps, see [docs/release-verification.md](docs/release-verification.md).
 
 ## Repository topics
 
