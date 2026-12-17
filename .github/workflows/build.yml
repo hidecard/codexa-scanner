@@ -261,7 +261,7 @@ jobs:
           mkdir -p dist
           find release-assets -type f \( -name '*.deb' -o -name '*.exe' -o -name '*.dmg' -o -name 'SHA256SUMS.txt' -o -name 'SHA256SUMS.txt.cosign.bundle' -o -name 'sbom-*.cdx.json' \) -exec cp {} dist/ \;
           ls -la dist
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Codexa Scanner ${{ github.ref_name }}
           files: dist/*
