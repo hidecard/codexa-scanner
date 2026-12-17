@@ -20,7 +20,7 @@ Codexa Scanner is a bounded, non-exploitative desktop assessment tool. Use it on
 - [Latest Threat & CVE Feed](cve-feed.md) — opt-in CISA KEV/NVD sync, SQLite caching, offline fallback, and scanned-asset matching.
 - [Demo Scan: atuthin.com](demo-atuthin-scan.md) — owner-authorized headless CLI demo scan (2026-12-17), Grade C, findings and method notes.
 - [Engagement Workflows](engagement-workflows.md) — workspaces, Nmap/subdomain import, HTTP Inspector, replay, Playbook, command palette, rate controls, and analyst triage.
-- [Release & Installer Verification (v1.2.0)](release-verification.md) — CI release workflow, v1.2.0 `.deb`/`.exe`/`.dmg` assets, and clean-machine install/upgrade/uninstall checks.
+- [Release & Installer Verification (v1.2.1)](release-verification.md) — CI release workflow, v1.2.1 `.deb`/`.exe`/`.dmg` assets, and clean-machine install/upgrade/uninstall checks.
 
 The feature guides cover the Dashboard, network modules, Web Audit, CVE feed, engagement workflows, reports, privacy, limits, and release verification. Each page documents what the module does, what it does not do, and how to interpret its output.
 
