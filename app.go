@@ -2358,24 +2358,14 @@ func analyzeURL(target string, client *http.Client, secHeaders []string, profile
 				Evidence:       "Parameters: " + joinParamNames(attackSurface.QueryParameters),
 			})
 		}
-		if len(attackSurface.ThirdPartyScripts) > 0 {
-			thirdPartyCount := 0
-			for _, s := range attackSurface.ThirdPartyScripts {
-				if s.IsThirdParty {
-					thirdPartyCount++
-				}
-			}
-			tpSuffix := ""
-			if thirdPartyCount > 0 {
-				tpSuffix = " (" + strconv.Itoa(thirdPartyCount) + " third-party)"
-			}
+		if tpScripts := thirdPartyOnlyScripts(attackSurface.ThirdPartyScripts); len(tpScripts) > 0 {
 			result.Findings = append(result.Findings, SecurityFinding{
 				ID:             "attack-surface-third-party-scripts",
 				Severity:       "info",
-				Title:          "Third-party scripts loaded" + tpSuffix,
-				Description:    strconv.Itoa(len(attackSurface.ThirdPartyScripts)) + " script origin(s) found. Third-party scripts can introduce supply chain risks.",
+				Title:          "Third-party scripts loaded (" + strconv.Itoa(len(tpScripts)) + " third-party)",
+				Description:    strconv.Itoa(len(tpScripts)) + " third-party script origin(s) found. Third-party scripts can introduce supply chain risks.",
 				Recommendation: "Review third-party script origins for trustworthiness. Consider using Subresource Integrity (SRI) and Content Security Policy to mitigate risks.",
-				Evidence:       "Script origins: " + joinScriptOrigins(attackSurface.ThirdPartyScripts),
+				Evidence:       "Script origins: " + joinScriptOrigins(tpScripts),
 			})
 		}
 		if len(attackSurface.StorageKeys) > 0 {
@@ -3061,22 +3051,7 @@ func auditWebhookAndOAuth(client *http.Client, body []byte, baseURL *url.URL, ua
 		{"Generic Webhook", regexp.MustCompile(`https?://[a-z0-9.-]+/(webhook|webhooks?|callback)[^"'\s<>]*`)},
 	}
 
-	// OAuth parameter patterns
-	oauthPatterns := []struct {
-		param  string
-		regex  *regexp.Regexp
-	}{
-		{"client_id", regexp.MustCompile(`client_id["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)["']?`)},
-		{"redirect_uri", regexp.MustCompile(`redirect_uri["']?\s*[:=]\s*["']?([^"'\s&]+)["']?`)},
-		{"client_secret", regexp.MustCompile(`client_secret["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)["']?`)},
-		{"scope", regexp.MustCompile(`scope["']?\s*[:=]\s*["']?([^"'\s]+)["']?`)},
-		{"state", regexp.MustCompile(`state["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)["']?`)},
-		{"response_type", regexp.MustCompile(`response_type["']?\s*[:=]\s*["']?([^"'\s]+)["']?`)},
-		{"grant_type", regexp.MustCompile(`grant_type["']?\s*[:=]\s*["']?([^"'\s]+)["']?`)},
-	}
-
 	seenWebhooks := make(map[string]bool)
-	seenOAuth := make(map[string]bool)
 
 	// Scan response body
 	allContent := string(body)
@@ -3107,31 +3082,78 @@ func auditWebhookAndOAuth(client *http.Client, body []byte, baseURL *url.URL, ua
 		}
 	}
 
-	// Find OAuth parameters
-	for _, op := range oauthPatterns {
-		matches := op.regex.FindAllStringSubmatch(allContent, -1)
-		for _, match := range matches {
-			if len(match) >= 2 {
-				value := match[1]
-				key := op.param + "|" + value
-				if seenOAuth[key] {
-					continue
-				}
-				seenOAuth[key] = true
-
-				redacted := redactValue(value)
-				result.OAuth = append(result.OAuth, OAuthFinding{
-					Parameter: op.param,
-					Value:     value,
-					Redacted:  redacted,
-					Context:   "Found in client-side JavaScript bundle",
-					Note:      "OAuth " + op.param + " exposed in client-side code. Review if this is intentional (e.g., public client_id for SPA) or accidental leakage.",
-				})
-			}
-		}
-	}
+	result.OAuth = findOAuthParams(allContent)
 
 	return result
+}
+
+// findOAuthParams detects OAuth parameters in client-side content.
+//
+// Distinctive parameter names (client_id, client_secret, redirect_uri,
+// response_type, grant_type) fire on their own. Generic names (scope, state)
+// are common words in minified bundles ("state:this", "scope:fn") and caused
+// duplicate false positives in the atuthin.com demo scan (2026-12-17), so
+// they only fire when real OAuth context (another OAuth parameter or an
+// authorize/oauth marker) appears near the match. At most one finding per
+// parameter is returned.
+func findOAuthParams(content string) []OAuthFinding {
+	patterns := []struct {
+		param   string
+		regex   *regexp.Regexp
+		generic bool
+	}{
+		{"client_id", regexp.MustCompile(`client_id["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)["']?`), false},
+		{"redirect_uri", regexp.MustCompile(`redirect_uri["']?\s*[:=]\s*["']?([^"'\s&]+)["']?`), false},
+		{"client_secret", regexp.MustCompile(`client_secret["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)["']?`), false},
+		{"response_type", regexp.MustCompile(`response_type["']?\s*[:=]\s*["']?([^"'\s]+)["']?`), false},
+		{"grant_type", regexp.MustCompile(`grant_type["']?\s*[:=]\s*["']?([^"'\s]+)["']?`), false},
+		{"scope", regexp.MustCompile(`scope["']?\s*[:=]\s*["']?([^"'\s&]+)["']?`), true},
+		{"state", regexp.MustCompile(`state["']?\s*[:=]\s*["']?([a-zA-Z0-9_-]+)["']?`), true},
+	}
+	contextMarkers := []string{"client_id", "redirect_uri", "response_type", "grant_type", "oauth", "authorize"}
+
+	var findings []OAuthFinding
+	for _, op := range patterns {
+		for _, loc := range op.regex.FindAllStringSubmatchIndex(content, -1) {
+			if len(loc) < 4 || loc[2] < 0 {
+				continue
+			}
+			if op.generic && !oauthContextNearby(content, loc[0], loc[1], contextMarkers) {
+				continue
+			}
+			value := content[loc[2]:loc[3]]
+			findings = append(findings, OAuthFinding{
+				Parameter: op.param,
+				Value:     value,
+				Redacted:  redactValue(value),
+				Context:   "Found in client-side JavaScript bundle",
+				Note:      "OAuth " + op.param + " exposed in client-side code. Review if this is intentional (e.g., public client_id for SPA) or accidental leakage.",
+			})
+			break // one finding per parameter
+		}
+	}
+	return findings
+}
+
+// oauthContextNearby reports whether an OAuth context marker appears within
+// a window around the match, excluding the matched text itself.
+func oauthContextNearby(content string, start, end int, markers []string) bool {
+	const window = 300
+	lo := start - window
+	if lo < 0 {
+		lo = 0
+	}
+	hi := end + window
+	if hi > len(content) {
+		hi = len(content)
+	}
+	surrounding := strings.ToLower(content[lo:start] + content[end:hi])
+	for _, marker := range markers {
+		if strings.Contains(surrounding, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 func redactWebhookURL(url string) string {
@@ -3479,6 +3501,19 @@ func joinParamNames(params []QueryParamFinding) string {
 		names = append(names, p.Name)
 	}
 	return strings.Join(names, ", ")
+}
+
+// thirdPartyOnlyScripts returns only scripts whose origin differs from the
+// page host. First-party-only pages must not produce a third-party finding
+// (atuthin.com demo scan false positive, 2026-12-17).
+func thirdPartyOnlyScripts(scripts []ScriptOriginFinding) []ScriptOriginFinding {
+	var out []ScriptOriginFinding
+	for _, s := range scripts {
+		if s.IsThirdParty && s.Origin != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 func joinScriptOrigins(scripts []ScriptOriginFinding) string {

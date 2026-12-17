@@ -133,7 +133,9 @@ func fingerprintResponse(resp *http.Response, body []byte) (technologies []strin
 	if headerHas("Server", "iis") || headerPresent("X-Powered-By") && headerHas("X-Powered-By", "asp.net") {
 		addTech("IIS")
 	}
-	if hasBody("react.development.js", "react.production.min.js", "__REACT_DEVTOOLS_GLOBAL_HOOK__") {
+	// Bundled React apps have no react.*.js script tag; runtime markers
+	// (fiber/props keys, root container) are the reliable signals.
+	if hasBody("react.development.js", "react.production.min.js", "__react_devtools_global_hook__", "data-reactroot", "__reactfiber", "__reactprops", "_reactrootcontainer", "react-dom/client") {
 		addTech("React")
 	}
 	if hasBody("vue.runtime.esm-browser.js", "vue.global.prod.js", "__VUE_DEVTOOLS_GLOBAL_HOOK__") {
@@ -142,7 +144,9 @@ func fingerprintResponse(resp *http.Response, body []byte) (technologies []strin
 	if hasBody("angular.min.js", "angular.js", "ng-version") {
 		addTech("Angular")
 	}
-	if hasBody("svelte", "__SVELTE_DEVTOOLS_HOOK__") {
+	// Bare "svelte" matches lesson/blog text about Svelte (atuthin.com demo
+	// scan false positive, 2026-12-17); require runtime-specific markers.
+	if hasBody("__svelte_devtools_hook__", "__sveltekit", "data-sveltekit", "svelte/internal", "__svelte") {
 		addTech("Svelte")
 	}
 	if hasBody("jquery") {
