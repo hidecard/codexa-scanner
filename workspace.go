@@ -55,6 +55,9 @@ type ScheduledScan struct {
 	ScheduleCron string     `json:"scheduleCron"` // cron expression
 	WebhookURL   string     `json:"webhookUrl,omitempty"`
 	WebhookType  string     `json:"webhookType,omitempty"` // "slack", "discord", "email"
+	AlertMode    string     `json:"alertMode"`             // "worsening" (default), "any", "off"
+	LastGrade    string     `json:"lastGrade,omitempty"`
+	LastRisk     *int       `json:"lastRisk,omitempty"`
 	LastRunAt    *time.Time `json:"lastRunAt,omitempty"`
 	NextRunAt    *time.Time `json:"nextRunAt,omitempty"`
 	CreatedAt    time.Time  `json:"createdAt"`
@@ -366,7 +369,7 @@ func (a *App) ListScheduledScans(workspaceID int64) []ScheduledScan {
 	if a == nil || a.historyDB == nil || workspaceID <= 0 {
 		return []ScheduledScan{}
 	}
-	rows, err := a.historyDB.Query(`SELECT id, workspace_id, name, enabled, scan_types, targets, schedule_cron, webhook_url, webhook_type, last_run_at, next_run_at, created_at, updated_at
+	rows, err := a.historyDB.Query(`SELECT id, workspace_id, name, enabled, scan_types, targets, schedule_cron, COALESCE(webhook_url,''), COALESCE(webhook_type,''), COALESCE(alert_mode,'worsening'), COALESCE(last_grade,''), last_risk, COALESCE(last_run_at,''), COALESCE(next_run_at,''), created_at, updated_at
 		FROM scheduled_scans WHERE workspace_id = ? ORDER BY created_at DESC`, workspaceID)
 	if err != nil {
 		return []ScheduledScan{}
@@ -376,7 +379,7 @@ func (a *App) ListScheduledScans(workspaceID int64) []ScheduledScan {
 	for rows.Next() {
 		var s ScheduledScan
 		var scanTypesJSON, targetsJSON, lastRun, nextRun, created, updated string
-		if err := rows.Scan(&s.ID, &s.WorkspaceID, &s.Name, &s.Enabled, &scanTypesJSON, &targetsJSON, &s.ScheduleCron, &s.WebhookURL, &s.WebhookType, &lastRun, &nextRun, &created, &updated); err != nil {
+		if err := rows.Scan(&s.ID, &s.WorkspaceID, &s.Name, &s.Enabled, &scanTypesJSON, &targetsJSON, &s.ScheduleCron, &s.WebhookURL, &s.WebhookType, &s.AlertMode, &s.LastGrade, &s.LastRisk, &lastRun, &nextRun, &created, &updated); err != nil {
 			continue
 		}
 		json.Unmarshal([]byte(scanTypesJSON), &s.ScanTypes)
@@ -405,9 +408,9 @@ func (a *App) GetScheduledScan(scheduleID int64) (*ScheduledScan, error) {
 	}
 	var s ScheduledScan
 	var scanTypesJSON, targetsJSON, lastRun, nextRun, created, updated string
-	err := a.historyDB.QueryRow(`SELECT id, workspace_id, name, enabled, scan_types, targets, schedule_cron, webhook_url, webhook_type, last_run_at, next_run_at, created_at, updated_at
+	err := a.historyDB.QueryRow(`SELECT id, workspace_id, name, enabled, scan_types, targets, schedule_cron, COALESCE(webhook_url,''), COALESCE(webhook_type,''), COALESCE(alert_mode,'worsening'), COALESCE(last_grade,''), last_risk, COALESCE(last_run_at,''), COALESCE(next_run_at,''), created_at, updated_at
 		FROM scheduled_scans WHERE id = ?`, scheduleID).
-		Scan(&s.ID, &s.WorkspaceID, &s.Name, &s.Enabled, &scanTypesJSON, &targetsJSON, &s.ScheduleCron, &s.WebhookURL, &s.WebhookType, &lastRun, &nextRun, &created, &updated)
+		Scan(&s.ID, &s.WorkspaceID, &s.Name, &s.Enabled, &scanTypesJSON, &targetsJSON, &s.ScheduleCron, &s.WebhookURL, &s.WebhookType, &s.AlertMode, &s.LastGrade, &s.LastRisk, &lastRun, &nextRun, &created, &updated)
 	if err == sql.ErrNoRows {
 		return nil, errors.New("schedule not found")
 	}
@@ -546,6 +549,12 @@ func (a *App) RunScheduledScan(scheduleID int64) (*ScheduledScanResult, error) {
 		ScanResults: make(map[string][]string),
 	}
 
+	// Baseline snapshots for change detection (before this run overwrites).
+	prevSnapshots := map[string]auditSnapshot{}
+	for _, target := range schedule.Targets {
+		prevSnapshots[target] = a.latestAuditSnapshot(target)
+	}
+
 	// For each target and scan type, run the scan
 	for _, target := range schedule.Targets {
 		for _, scanType := range schedule.ScanTypes {
@@ -578,9 +587,30 @@ func (a *App) RunScheduledScan(scheduleID int64) (*ScheduledScanResult, error) {
 	// Generate cross-type diffs
 	result.Diffs = a.generateCrossTypeDiffs(schedule.WorkspaceID, schedule.Targets)
 
-	// Send webhook notification if configured
-	if schedule.WebhookURL != "" && schedule.WebhookType != "" {
-		a.sendWebhookNotification(schedule, result)
+	// Change detection + alerts: notify only when the alert mode triggers
+	// (default: worsening). First run is a baseline and never alerts.
+	var alertLines []string
+	for _, target := range schedule.Targets {
+		curr := a.latestAuditSnapshot(target)
+		if curr.Found {
+			result.LastGrade, result.LastRisk = curr.Grade, curr.RiskScore
+		}
+		if fire, reasons := evaluateAlert(prevSnapshots[target], curr, schedule.AlertMode); fire {
+			result.AlertFired = true
+			alertLines = append(alertLines, fmt.Sprintf("%s: %s (grade %s, risk %d/100)",
+				target, strings.Join(reasons, "; "), curr.Grade, curr.RiskScore))
+		}
+	}
+	if result.AlertFired {
+		text := fmt.Sprintf("Codexa Scanner alert — schedule '%s'\n%s", schedule.Name, strings.Join(alertLines, "\n"))
+		result.Errors = append(result.Errors, a.notifyScheduleAlert(schedule, text)...)
+		if schedule.WebhookURL != "" && schedule.WebhookType != "" {
+			a.sendWebhookNotification(schedule, result)
+		}
+	}
+	if result.LastGrade != "" {
+		_, _ = a.historyDB.Exec(`UPDATE scheduled_scans SET last_grade = ?, last_risk = ? WHERE id = ?`,
+			result.LastGrade, result.LastRisk, scheduleID)
 	}
 
 	// Update last_run_at and next_run_at
@@ -604,6 +634,9 @@ type ScheduledScanResult struct {
 	ScanResults map[string][]string  `json:"scanResults"` // scanType -> targets
 	Diffs       *CrossTypeDiffResult `json:"diffs,omitempty"`
 	Errors      []string             `json:"errors,omitempty"`
+	AlertFired  bool                 `json:"alertFired"`
+	LastGrade   string               `json:"lastGrade,omitempty"`
+	LastRisk    int                  `json:"lastRisk,omitempty"`
 }
 
 type CrossTypeDiffResult struct {

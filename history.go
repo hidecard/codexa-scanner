@@ -24,34 +24,34 @@ type HistoryEntry struct {
 
 // WebAuditURLDiff compares the two most recent web audit snapshots for a URL target.
 type WebAuditURLDiff struct {
-	URL                   string    `json:"url"`
-	LatestAt              time.Time `json:"latestAt,omitempty"`
-	PreviousAt            time.Time `json:"previousAt,omitempty"`
-	GradeChanged          bool      `json:"gradeChanged"`
-	PreviousGrade         string    `json:"previousGrade,omitempty"`
-	LatestGrade           string    `json:"latestGrade,omitempty"`
-	RiskScoreDelta        int       `json:"riskScoreDelta"`
-	PreviousRiskScore     int       `json:"previousRiskScore"`
-	LatestRiskScore       int       `json:"latestRiskScore"`
-	StatusChanged         bool      `json:"statusChanged"`
-	PreviousStatus        int       `json:"previousStatus"`
-	LatestStatus          int       `json:"latestStatus"`
-	NewMissingHeaders     []string  `json:"newMissingHeaders"`
-	ResolvedMissingHeaders []string `json:"resolvedMissingHeaders"`
-	NewFindingIDs         []string  `json:"newFindingIds"`
-	ResolvedFindingIDs    []string  `json:"resolvedFindingIds"`
-	CertDaysDelta         *int      `json:"certDaysDelta,omitempty"`
-	PreviousCertDays      *int      `json:"previousCertDays,omitempty"`
-	LatestCertDays        *int      `json:"latestCertDays,omitempty"`
+	URL                    string    `json:"url"`
+	LatestAt               time.Time `json:"latestAt,omitempty"`
+	PreviousAt             time.Time `json:"previousAt,omitempty"`
+	GradeChanged           bool      `json:"gradeChanged"`
+	PreviousGrade          string    `json:"previousGrade,omitempty"`
+	LatestGrade            string    `json:"latestGrade,omitempty"`
+	RiskScoreDelta         int       `json:"riskScoreDelta"`
+	PreviousRiskScore      int       `json:"previousRiskScore"`
+	LatestRiskScore        int       `json:"latestRiskScore"`
+	StatusChanged          bool      `json:"statusChanged"`
+	PreviousStatus         int       `json:"previousStatus"`
+	LatestStatus           int       `json:"latestStatus"`
+	NewMissingHeaders      []string  `json:"newMissingHeaders"`
+	ResolvedMissingHeaders []string  `json:"resolvedMissingHeaders"`
+	NewFindingIDs          []string  `json:"newFindingIds"`
+	ResolvedFindingIDs     []string  `json:"resolvedFindingIds"`
+	CertDaysDelta          *int      `json:"certDaysDelta,omitempty"`
+	PreviousCertDays       *int      `json:"previousCertDays,omitempty"`
+	LatestCertDays         *int      `json:"latestCertDays,omitempty"`
 }
 
 // WebAuditDiff is returned for a compared web audit target (single URL snapshot diff).
 type WebAuditDiff struct {
-	Target   string          `json:"target"`
-	LatestAt time.Time       `json:"latestAt,omitempty"`
-	PreviousAt time.Time     `json:"previousAt,omitempty"`
-	URLDiffs []WebAuditURLDiff `json:"urlDiffs"`
-	Note     string          `json:"note,omitempty"`
+	Target     string            `json:"target"`
+	LatestAt   time.Time         `json:"latestAt,omitempty"`
+	PreviousAt time.Time         `json:"previousAt,omitempty"`
+	URLDiffs   []WebAuditURLDiff `json:"urlDiffs"`
+	Note       string            `json:"note,omitempty"`
 }
 
 // PortScanDiff compares the two most recent port scan snapshots for a target.
@@ -65,66 +65,66 @@ type PortScanDiff struct {
 
 // SubdomainDiff compares the two most recent subdomain enumeration snapshots for a target.
 type SubdomainDiff struct {
-	Target       string   `json:"target"`
-	LatestAt     time.Time `json:"latestAt,omitempty"`
-	PreviousAt   time.Time `json:"previousAt,omitempty"`
-	NewSubdomains     []string `json:"newSubdomains"`
-	RemovedSubdomains []string `json:"removedSubdomains"`
-	Note         string   `json:"note,omitempty"`
+	Target            string    `json:"target"`
+	LatestAt          time.Time `json:"latestAt,omitempty"`
+	PreviousAt        time.Time `json:"previousAt,omitempty"`
+	NewSubdomains     []string  `json:"newSubdomains"`
+	RemovedSubdomains []string  `json:"removedSubdomains"`
+	Note              string    `json:"note,omitempty"`
 }
 
 // PathFuzzDiff compares the two most recent path fuzzing snapshots for a target.
 type PathFuzzDiff struct {
-	Target       string   `json:"target"`
+	Target       string    `json:"target"`
 	LatestAt     time.Time `json:"latestAt,omitempty"`
 	PreviousAt   time.Time `json:"previousAt,omitempty"`
-	NewPaths     []string `json:"newPaths"`
-	RemovedPaths []string `json:"removedPaths"`
-	Note         string   `json:"note,omitempty"`
+	NewPaths     []string  `json:"newPaths"`
+	RemovedPaths []string  `json:"removedPaths"`
+	Note         string    `json:"note,omitempty"`
 }
 
 // TLSInspectionDiff compares the two most recent TLS inspection snapshots for a target.
 type TLSInspectionDiff struct {
-	Target       string    `json:"target"`
-	LatestAt     time.Time `json:"latestAt,omitempty"`
-	PreviousAt   time.Time `json:"previousAt,omitempty"`
-	CertDaysDelta *int     `json:"certDaysDelta,omitempty"`
-	PreviousCertDays *int  `json:"previousCertDays,omitempty"`
-	LatestCertDays   *int  `json:"latestCertDays,omitempty"`
-	VersionChanged    bool `json:"versionChanged"`
-	PreviousTLSVersion string `json:"previousTLSVersion,omitempty"`
-	LatestTLSVersion   string `json:"latestTLSVersion,omitempty"`
-	CipherSuiteChanged bool `json:"cipherSuiteChanged"`
-	PreviousCipherSuite string `json:"previousCipherSuite,omitempty"`
-	LatestCipherSuite   string `json:"latestCipherSuite,omitempty"`
-	Note         string   `json:"note,omitempty"`
+	Target              string    `json:"target"`
+	LatestAt            time.Time `json:"latestAt,omitempty"`
+	PreviousAt          time.Time `json:"previousAt,omitempty"`
+	CertDaysDelta       *int      `json:"certDaysDelta,omitempty"`
+	PreviousCertDays    *int      `json:"previousCertDays,omitempty"`
+	LatestCertDays      *int      `json:"latestCertDays,omitempty"`
+	VersionChanged      bool      `json:"versionChanged"`
+	PreviousTLSVersion  string    `json:"previousTLSVersion,omitempty"`
+	LatestTLSVersion    string    `json:"latestTLSVersion,omitempty"`
+	CipherSuiteChanged  bool      `json:"cipherSuiteChanged"`
+	PreviousCipherSuite string    `json:"previousCipherSuite,omitempty"`
+	LatestCipherSuite   string    `json:"latestCipherSuite,omitempty"`
+	Note                string    `json:"note,omitempty"`
 }
 
 // DNSIntelligenceDiff compares the two most recent DNS intelligence snapshots for a target.
 type DNSIntelligenceDiff struct {
-	Target       string   `json:"target"`
-	LatestAt     time.Time `json:"latestAt,omitempty"`
-	PreviousAt   time.Time `json:"previousAt,omitempty"`
-	NewRecords   map[string][]string `json:"newRecords"`
+	Target         string              `json:"target"`
+	LatestAt       time.Time           `json:"latestAt,omitempty"`
+	PreviousAt     time.Time           `json:"previousAt,omitempty"`
+	NewRecords     map[string][]string `json:"newRecords"`
 	RemovedRecords map[string][]string `json:"removedRecords"`
-	Note         string   `json:"note,omitempty"`
+	Note           string              `json:"note,omitempty"`
 }
 
 // IPInformationDiff compares the two most recent IP information snapshots for a target.
 type IPInformationDiff struct {
-	Target       string    `json:"target"`
-	LatestAt     time.Time `json:"latestAt,omitempty"`
-	PreviousAt   time.Time `json:"previousAt,omitempty"`
-	ASNChanged   bool      `json:"asnChanged"`
-	PreviousASN  string    `json:"previousASN,omitempty"`
-	LatestASN    string    `json:"latestASN,omitempty"`
-	CountryChanged bool    `json:"countryChanged"`
-	PreviousCountry string `json:"previousCountry,omitempty"`
-	LatestCountry   string `json:"latestCountry,omitempty"`
-	OrgChanged   bool      `json:"orgChanged"`
-	PreviousOrg  string    `json:"previousOrg,omitempty"`
-	LatestOrg    string    `json:"latestOrg,omitempty"`
-	Note         string   `json:"note,omitempty"`
+	Target          string    `json:"target"`
+	LatestAt        time.Time `json:"latestAt,omitempty"`
+	PreviousAt      time.Time `json:"previousAt,omitempty"`
+	ASNChanged      bool      `json:"asnChanged"`
+	PreviousASN     string    `json:"previousASN,omitempty"`
+	LatestASN       string    `json:"latestASN,omitempty"`
+	CountryChanged  bool      `json:"countryChanged"`
+	PreviousCountry string    `json:"previousCountry,omitempty"`
+	LatestCountry   string    `json:"latestCountry,omitempty"`
+	OrgChanged      bool      `json:"orgChanged"`
+	PreviousOrg     string    `json:"previousOrg,omitempty"`
+	LatestOrg       string    `json:"latestOrg,omitempty"`
+	Note            string    `json:"note,omitempty"`
 }
 
 // CIDRSweepDiff compares the two most recent CIDR sweep snapshots for a target.
@@ -136,7 +136,7 @@ type CIDRSweepDiff struct {
 	RemovedHosts []string  `json:"removedHosts"`
 	NewPorts     []int     `json:"newPorts"`
 	RemovedPorts []int     `json:"removedPorts"`
-	Note         string   `json:"note,omitempty"`
+	Note         string    `json:"note,omitempty"`
 }
 
 // openScanHistory opens (or creates) a SQLite history database and applies its schema.
@@ -259,6 +259,24 @@ func openScanHistory(path string) (*sql.DB, error) {
 	if err == nil {
 		_, err = db.Exec(`CREATE INDEX IF NOT EXISTS idx_finding_notes_history
 			ON finding_notes(history_id)`)
+	}
+	if err == nil {
+		_, err = db.Exec(`CREATE TABLE IF NOT EXISTS app_settings (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		)`)
+	}
+	if err == nil {
+		for _, col := range []string{
+			`ALTER TABLE scheduled_scans ADD COLUMN alert_mode TEXT NOT NULL DEFAULT 'worsening'`,
+			`ALTER TABLE scheduled_scans ADD COLUMN last_grade TEXT`,
+			`ALTER TABLE scheduled_scans ADD COLUMN last_risk INTEGER`,
+		} {
+			if _, err = db.Exec(col); err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+				return nil, err
+			}
+			err = nil
+		}
 	}
 	if err == nil {
 		err = ensureCVEFeedTable(db)
@@ -648,19 +666,19 @@ func (a *App) DiffLatestWebAuditScans(target string) WebAuditDiff {
 	diff.LatestAt = latest.at
 	diff.PreviousAt = previous.at
 	u := WebAuditURLDiff{
-		URL:                   normalized,
-		LatestAt:              latest.at,
-		PreviousAt:            previous.at,
-		PreviousGrade:         toStringValue(previous.result["grade"]),
-		LatestGrade:           toStringValue(latest.result["grade"]),
-		PreviousRiskScore:     toIntValue(previous.result["riskScore"]),
-		LatestRiskScore:       toIntValue(latest.result["riskScore"]),
-		PreviousStatus:        toIntValue(previous.result["statusCode"]),
-		LatestStatus:          toIntValue(latest.result["statusCode"]),
-		NewMissingHeaders:     []string{},
+		URL:                    normalized,
+		LatestAt:               latest.at,
+		PreviousAt:             previous.at,
+		PreviousGrade:          toStringValue(previous.result["grade"]),
+		LatestGrade:            toStringValue(latest.result["grade"]),
+		PreviousRiskScore:      toIntValue(previous.result["riskScore"]),
+		LatestRiskScore:        toIntValue(latest.result["riskScore"]),
+		PreviousStatus:         toIntValue(previous.result["statusCode"]),
+		LatestStatus:           toIntValue(latest.result["statusCode"]),
+		NewMissingHeaders:      []string{},
 		ResolvedMissingHeaders: []string{},
-		NewFindingIDs:         []string{},
-		ResolvedFindingIDs:    []string{},
+		NewFindingIDs:          []string{},
+		ResolvedFindingIDs:     []string{},
 	}
 	u.GradeChanged = u.PreviousGrade != u.LatestGrade
 	u.RiskScoreDelta = u.LatestRiskScore - u.PreviousRiskScore

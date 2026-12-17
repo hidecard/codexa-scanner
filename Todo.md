@@ -211,6 +211,7 @@ For each item, first check the current code and tests, decide whether the work i
 
 | Date | Step | Result | Verification | Next |
 |---|---|---|---|---|
+| 2026-12-17 | Scheduled re-scan + Telegram/Discord alerts: background ticker runs due schedules (app must be open), worsening-only change detection vs previous run, masked token storage, Schedules tab EN/Myanmar, CLI `--notify-telegram`; Go + frontend tests added. |
 | 2026-11-17 | Roadmap review | Completed; identified existing capabilities and deferred over-scoped work. | Inspected backend, frontend, tests, CI, package config, and packaging. | P1.1 |
 | 2026-11-17 | P1.1 | Completed. | `go test ./...`, `go test -race ./...`, `go vet ./...`, and frontend `npm run build` passed. Added scan-limit, overlapping-start, cancellation, and terminal-status tests. | P1.2: pin and document one address per hostname per scan. |
 | 2026-11-17 | P1.2 | Completed. | `go test ./...`, `go test -race ./...`, `go vet ./...`, frontend `npm run build`, and `git diff --check` passed. Added deterministic multi-answer selection, literal-IP and in-flight-cancellation tests; README features/how-it-works updated. | P1.3: validate port-scan target syntax and define explicit scope controls. |
