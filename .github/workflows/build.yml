@@ -48,6 +48,13 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm test
+      # cyclonedx-gomod app loads the main package, which embeds
+      # frontend/dist (go:embed in main.go); dist is gitignored, so the
+      # frontend must be built first or package loading fails.
+      - name: Build frontend (for go:embed)
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm run build
       - name: Generate Go SBOM (CycloneDX)
         if: ${{ !cancelled() }}
         run: go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.7.0 app -json -output sbom-go.cdx.json .
