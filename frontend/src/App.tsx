@@ -15,6 +15,7 @@ import {
   DNSIntelligence,
   SearchScanHistory,
   DiffLatestPortScans,
+  DiffHistoryEntries,
   DiffLatestWebAuditScans,
   DeleteScanHistoryEntry,
   ClearScanHistory,
@@ -226,6 +227,7 @@ export default function App() {
   const [historyTypeFilter, setHistoryTypeFilter] = useState<'all' | 'port' | 'http' | 'subdomain' | 'fuzzer' | 'tls' | 'dns' | 'ip'>('all');
   const [portDiff, setPortDiff] = useState<main.PortScanDiff | null>(null);
   const [webAuditDiff, setWebAuditDiff] = useState<main.WebAuditDiff | null>(null);
+  const [snapshotDiff, setSnapshotDiff] = useState<main.SnapshotDiff | null>(null);
   const [isReconBusy, setIsReconBusy] = useState(false);
   const [reconError, setReconError] = useState('');
   const [isHistoryBusy, setIsHistoryBusy] = useState(false);
@@ -689,6 +691,20 @@ export default function App() {
     }
   };
 
+  const runSnapshotCompare = async () => {
+    if (selectedHistoryIds.length !== 2) return;
+    setIsHistoryBusy(true);
+    setHistoryError('');
+    try {
+      setSnapshotDiff(await DiffHistoryEntries(selectedHistoryIds[0], selectedHistoryIds[1]));
+    } catch (error) {
+      setSnapshotDiff(null);
+      setHistoryError(errorMessage(error, 'Unable to compare the selected snapshots. Select two entries of the same scan type, target, and workspace.'));
+    } finally {
+      setIsHistoryBusy(false);
+    }
+  };
+
   const handleDeleteHistoryEntry = async (id: number) => {
     if (!window.confirm('Delete this history entry? This cannot be undone.')) return;
     setIsHistoryBusy(true);
@@ -781,6 +797,17 @@ export default function App() {
     image.src = url;
   };
 
+  useEffect(() => {
+    if (findingDrawerHistoryId === null) { setFindingTags([]); setFindingNotes([]); return; }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [tags, notes] = await Promise.all([GetFindingTags(findingDrawerHistoryId), GetFindingNotes(findingDrawerHistoryId)]);
+        if (!cancelled) { setFindingTags(tags || []); setFindingNotes(notes || []); }
+      } catch { if (!cancelled) { setFindingTags([]); setFindingNotes([]); } }
+    })();
+    return () => { cancelled = true; };
+  }, [findingDrawerHistoryId]);
   useEffect(() => {
     void refreshHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -937,10 +964,11 @@ export default function App() {
   };
 
   const handleSetFindingTag = async (findingID: string, tag: string) => {
-    if (tagNoteHistoryID === null) return;
+    const historyID = findingDrawerHistoryId ?? tagNoteHistoryID;
+    if (historyID === null) return;
     try {
-      await SetFindingTag(tagNoteHistoryID, findingID, tag);
-      const tags = await GetFindingTags(tagNoteHistoryID);
+      await SetFindingTag(historyID, findingID, tag);
+      const tags = await GetFindingTags(historyID);
       setFindingTags(tags);
     } catch (error) {
       setWorkspaceError(errorMessage(error, 'Failed to set tag'));
@@ -959,10 +987,11 @@ export default function App() {
   };
 
   const handleSetFindingNote = async (findingID: string, note: string) => {
-    if (tagNoteHistoryID === null) return;
+    const historyID = findingDrawerHistoryId ?? tagNoteHistoryID;
+    if (historyID === null) return;
     try {
-      await SetFindingNote(tagNoteHistoryID, findingID, note);
-      const notes = await GetFindingNotes(tagNoteHistoryID);
+      await SetFindingNote(historyID, findingID, note);
+      const notes = await GetFindingNotes(historyID);
       setFindingNotes(notes);
     } catch (error) {
       setWorkspaceError(errorMessage(error, 'Failed to set note'));
@@ -1107,9 +1136,9 @@ ${rows || '<p>No results.</p>'}
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 px-3 py-4 font-sans sm:px-5 sm:py-6 lg:px-8 app-shell">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-950 text-slate-100 px-3 py-4 font-sans sm:px-5 sm:py-6 lg:px-8 app-shell">
       {/* Top Navbar */}
-      <header className="mb-5 flex flex-col gap-4 border-b border-slate-800 pb-4 sm:mb-6 lg:flex-row lg:items-center lg:justify-between">
+      <header className="mb-5 flex w-full min-w-0 max-w-full flex-col gap-4 border-b border-slate-800 pb-4 sm:mb-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <img src="/logo.svg" alt="" className="h-10 w-10 shrink-0 rounded-xl ring-1 ring-emerald-500/30 shadow-sm shadow-emerald-950/40" />
           <div className="min-w-0">
@@ -1121,7 +1150,7 @@ ${rows || '<p>No results.</p>'}
           </div>
         </div>
 
-        <nav ref={navRef} aria-label="Scanner modules" className="flex flex-wrap gap-2 w-full lg:w-auto lg:max-w-[72%]">
+        <nav ref={navRef} aria-label="Scanner modules" className="flex w-full min-w-0 max-w-full flex-wrap gap-2 lg:w-auto lg:max-w-[72%]">
           {GROUP_ORDER.map((group) => {
             const groupData = NAV_GROUPS[group];
             const isExpanded = expandedGroups.has(group);
@@ -1136,7 +1165,7 @@ ${rows || '<p>No results.</p>'}
                   type="button"
                   onClick={() => { setActiveTab(tab.id); if (tab.id === 'history' || tab.id === 'assetTree') void refreshHistory(); if (tab.id === 'workspaces') void loadWorkspaces(); }}
                   aria-pressed={activeTab === tab.id}
-                  className={`rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     activeTab === tab.id ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
@@ -1146,7 +1175,7 @@ ${rows || '<p>No results.</p>'}
             }
 
             return (
-              <div key={group} className="relative flex items-center">
+              <div key={group} className="relative flex shrink-0 items-center">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1202,10 +1231,10 @@ ${rows || '<p>No results.</p>'}
               </div>
             );
           })}
-          <button type="button" onClick={() => setCommandPaletteOpen(true)} title="Command palette (Ctrl/Cmd+K)" className="rounded-lg border border-slate-700 px-3 py-2 text-[11px] font-semibold text-slate-300 hover:bg-slate-800">⌘K</button>
+          <button type="button" onClick={() => setCommandPaletteOpen(true)} title="Command palette (Ctrl/Cmd+K)" className="shrink-0 rounded-lg border border-slate-700 px-3 py-2 text-[11px] font-semibold text-slate-300 hover:bg-slate-800">⌘K</button>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-screen-2xl">
+      <main className="mx-auto w-full min-w-0 max-w-screen-2xl">
       {reconError && (
         <div role="alert" className="mb-4 rounded-lg border border-rose-800 bg-rose-950/50 px-3 py-2 text-xs text-rose-300">
           {reconError}
@@ -1362,6 +1391,10 @@ return (
 
                     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
                       <h3 className="text-sm font-bold">Recent scans &amp; report links</h3>
+                      <div className="flex flex-wrap gap-2">
+                        <input aria-label="Re-scan target" value={historyTarget} onChange={(e) => setHistoryTarget(e.target.value)} placeholder="Target to re-scan" className="min-h-10 min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs" />
+                        <button type="button" onClick={() => void handleRescanAndCompare()} disabled={isHistoryBusy || !historyTarget.trim()} className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40">{isHistoryBusy ? 'Re-scanning…' : 'Re-scan & Compare'}</button>
+                      </div>
                       {recent.length ? recent.map((entry) => (
                         <div key={entry.id} className="flex flex-col gap-2 rounded-lg bg-slate-950 p-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="min-w-0">
@@ -2415,6 +2448,7 @@ return (
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button onClick={() => void runSnapshotCompare()} disabled={isHistoryBusy || selectedHistoryIds.length !== 2} className="min-h-10 rounded-lg border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-300 disabled:opacity-40">Compare Selected Snapshots ({selectedHistoryIds.length}/2)</button>
               <button onClick={() => void runWebAuditDiff()} disabled={isHistoryBusy || !historyTarget.trim()} className="min-h-10 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold disabled:opacity-40">Compare Web Audit Diff</button>
               <button onClick={() => void ExportJSON('scan_history.json', JSON.stringify(historyEntries))} disabled={!historyEntries.length} className="min-h-10 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold disabled:opacity-40">Export History JSON</button>
               <button onClick={() => void ExportPDF('scan_history.pdf', JSON.stringify(historyEntries))} disabled={!historyEntries.length} className="min-h-10 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold disabled:opacity-40">Export History PDF</button>
@@ -2422,10 +2456,29 @@ return (
               <button onClick={() => exportEngagementReport('pdf')} disabled={!selectedHistoryEntries.length} className="min-h-10 rounded-lg border border-sky-800 bg-sky-950/40 px-3 py-2 text-xs font-semibold text-sky-300 disabled:opacity-40">Engagement PDF ({selectedHistoryEntries.length})</button>
               <button onClick={() => void handleClearHistory()} disabled={isHistoryBusy} className="min-h-10 rounded-lg border border-rose-800 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-950 disabled:opacity-40">Clear All History</button>
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-500">Select history records below to build one consolidated engagement report across targets and scan types. JSON/PDF exports use the shared versioned report envelope and bounded redaction.</p>
+            <p className="text-[11px] leading-relaxed text-slate-500">Select history records below to build one consolidated engagement report across targets and scan types, or select exactly two records of the same scan type, target, and workspace to compare snapshots. JSON/PDF exports use the shared versioned report envelope and bounded redaction.</p>
           </div>
           {portDiff && portDiff.target ? <div className="rounded-xl border border-slate-800 bg-slate-900 p-4"><h2 className="mb-2 text-sm font-bold">Port diff · {portDiff.target}</h2><p className="text-xs text-slate-400">Latest: {portDiff.latestAt ? new Date(portDiff.latestAt).toLocaleString() : '—'} · Previous: {portDiff.previousAt ? new Date(portDiff.previousAt).toLocaleString() : '—'}</p><div className="mt-2 flex flex-wrap gap-2">{portDiff.newPorts.map((port) => <span key={`new-${port}`} className="rounded border border-rose-700 bg-rose-950 px-2 py-1 text-xs text-rose-300">NEW PORT DETECTED · {port}</span>)}{portDiff.removedPorts.map((port) => <span key={`removed-${port}`} className="rounded border border-slate-600 px-2 py-1 text-xs text-slate-300">Closed · {port}</span>)}{!portDiff.newPorts.length && !portDiff.removedPorts.length && <span className="text-xs text-slate-500">No changes yet, or fewer than two port scans are saved.</span>}</div></div> : null}
           {webAuditDiff && webAuditDiff.target ? <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2"><h2 className="text-sm font-bold">Web Audit diff · {webAuditDiff.target}</h2><p className="text-xs text-slate-400">Latest: {webAuditDiff.latestAt ? new Date(webAuditDiff.latestAt).toLocaleString() : '—'} · Previous: {webAuditDiff.previousAt ? new Date(webAuditDiff.previousAt).toLocaleString() : '—'}</p>{webAuditDiff.note && <p className="text-xs text-slate-500">{webAuditDiff.note}</p>}{webAuditDiff.urlDiffs?.map((d) => (<div key={d.url} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs space-y-1"><div className="font-semibold text-slate-200 break-all">{d.url}</div><div className="flex flex-wrap gap-2">{d.gradeChanged ? <span className="rounded bg-amber-950 border border-amber-800 px-2 py-0.5 text-amber-300">Grade {d.previousGrade || '—'} â†’ {d.latestGrade || '—'}</span> : <span className="text-slate-500">Grade unchanged ({d.latestGrade || '—'})</span>}<span className="rounded bg-slate-800 px-2 py-0.5">Risk {d.previousRiskScore} â†’ {d.latestRiskScore} ({d.riskScoreDelta >= 0 ? '+' : ''}{d.riskScoreDelta})</span>{d.statusChanged && <span className="rounded bg-slate-800 px-2 py-0.5">Status {d.previousStatus} â†’ {d.latestStatus}</span>}{d.certDaysDelta != null && <span className="rounded bg-slate-800 px-2 py-0.5">Cert days {d.previousCertDays ?? 'n/a'} â†’ {d.latestCertDays ?? 'n/a'} ({d.certDaysDelta >= 0 ? '+' : ''}{d.certDaysDelta})</span>}</div><div className="flex flex-wrap gap-2">{d.newMissingHeaders?.map((h) => <span key={`nm-${h}`} className="rounded border border-rose-800 bg-rose-950/40 px-2 py-0.5 text-rose-300">New missing: {h}</span>)}{d.resolvedMissingHeaders?.map((h) => <span key={`rm-${h}`} className="rounded border border-emerald-800 bg-emerald-950/40 px-2 py-0.5 text-emerald-300">Resolved missing: {h}</span>)}{d.newFindingIds?.map((id) => <span key={`nf-${id}`} className="rounded border border-rose-800 bg-rose-950/40 px-2 py-0.5 text-rose-300">New finding: {id}</span>)}{d.resolvedFindingIds?.map((id) => <span key={`rf-${id}`} className="rounded border border-emerald-800 bg-emerald-950/40 px-2 py-0.5 text-emerald-300">Resolved finding: {id}</span>)}</div>{!d.gradeChanged && d.riskScoreDelta === 0 && !d.statusChanged && d.certDaysDelta == null && !(d.newMissingHeaders?.length) && !(d.resolvedMissingHeaders?.length) && !(d.newFindingIds?.length) && !(d.resolvedFindingIds?.length) && <span className="text-slate-500">No compared changes detected.</span>}</div>))}</div> : null}
+          {snapshotDiff && (
+            <div className="rounded-xl border border-emerald-900 bg-slate-900 p-4 space-y-3" aria-label="Snapshot comparison">
+              <h2 className="text-sm font-bold">Snapshot comparison · {snapshotDiff.scanType} · <span className="break-all">{snapshotDiff.target}</span></h2>
+              <p className="text-xs text-slate-400">Older: {new Date(snapshotDiff.olderAt).toLocaleString()} · Newer: {new Date(snapshotDiff.newerAt).toLocaleString()}</p>
+              {snapshotDiff.note && <p className="text-xs text-slate-400">{snapshotDiff.note}</p>}
+              {snapshotDiff.sections?.map((section) => (
+                <div key={section.title} className="rounded-lg border border-slate-800 bg-slate-950 p-3 space-y-2">
+                  <h3 className="text-xs font-bold text-slate-200">{section.title}</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {section.added?.map((v) => <span key={`a-${v}`} className="rounded border border-rose-800 bg-rose-950/40 px-2 py-0.5 text-xs text-rose-300">+ {v}</span>)}
+                    {section.removed?.map((v) => <span key={`r-${v}`} className="rounded border border-emerald-800 bg-emerald-950/40 px-2 py-0.5 text-xs text-emerald-300">− {v}</span>)}
+                  </div>
+                  {section.changed?.map((c) => (
+                    <p key={c.label} className="text-xs text-slate-300"><span className="font-semibold text-amber-300">{c.label}:</span> <span className="break-all">{c.from || '—'}</span> → <span className="break-all">{c.to || '—'}</span></p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
           <div className="space-y-2">
             {!isHistoryBusy && historyEntries.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/60 p-6 text-center text-xs text-slate-400">No history records match the current search/filter. Run scans or clear filters to see stored results.</div>
@@ -2539,6 +2592,30 @@ return (
                   <button type="button" onClick={()=>setFindingDrawerId(null)} className="rounded border border-slate-700 px-2 py-1 text-xs">Close</button>
                 </div>
               </div>
+              <section aria-label="Analyst triage" className="mt-4 rounded border border-slate-800 bg-slate-950/50 p-3">
+                <h4 className="text-sm font-semibold text-emerald-300">Analyst triage</h4>
+                {findingDrawerHistoryId === null ? (
+                  <p className="mt-1 text-xs text-slate-500">Open this finding from a saved history record (Asset Tree) to attach a tag or note.</p>
+                ) : (
+                  <div className="mt-2 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select aria-label="Finding tag" value={newTag} onChange={(e) => setNewTag(e.target.value as typeof newTag)} className="min-h-10 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs">
+                        <option value="verified">Verified</option>
+                        <option value="false_positive">False Positive</option>
+                        <option value="needs_review">Needs Review</option>
+                        <option value="accepted_risk">Accepted Risk</option>
+                      </select>
+                      <button type="button" onClick={() => void handleSetFindingTag(findingDrawerId, newTag)} className="min-h-10 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500">Save tag</button>
+                      {findingTags.filter((t) => t.findingId === findingDrawerId).map((t) => <span key={t.id} className="rounded border border-emerald-800 bg-emerald-950/40 px-2 py-0.5 text-xs text-emerald-300">{t.tag}</span>)}
+                    </div>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <textarea aria-label="Finding note" value={newNote} onChange={(e) => setNewNote(e.target.value)} placeholder="Analyst note…" rows={2} className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs" />
+                      <button type="button" disabled={!newNote.trim()} onClick={() => void handleSetFindingNote(findingDrawerId, newNote.trim())} className="min-h-10 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Save note</button>
+                    </div>
+                    {findingNotes.filter((n) => n.findingId === findingDrawerId).map((n) => <p key={n.id} className="rounded bg-slate-900 px-2 py-1 text-xs text-slate-300">{n.note}</p>)}
+                  </div>
+                )}
+              </section>
               {!g ? <p className="mt-4 text-sm text-slate-400">No embedded guide for this finding ID.</p> : (
                 <div className="mt-4 space-y-4 text-sm">
                   <section className="rounded border border-slate-800 bg-slate-950/50 p-3"><div className="flex flex-wrap gap-2 text-xs"><span className="rounded bg-rose-950/60 px-2 py-1 text-rose-300">Severity: {g.severity || 'review'}</span><span className="rounded bg-sky-950/60 px-2 py-1 text-sky-300">Priority: {g.priority || 'P2'}</span><span className="rounded bg-amber-950/60 px-2 py-1 text-amber-300">Change risk: {g.changeRisk || 'unknown'}</span></div></section>
