@@ -57,7 +57,7 @@ jobs:
         run: npx -y @cyclonedx/cyclonedx-npm@3 --output-format JSON --output-file ../sbom-npm.cdx.json
       - name: Upload SBOMs
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-sbom
           path: |
@@ -95,7 +95,7 @@ jobs:
       - name: Package DEB
         run: nfpm package --config nfpm.yaml --packager deb --target "build/bin/CodexaScanner_${APP_VERSION}_amd64.deb"
       - name: Upload DEB
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-linux-amd64-deb
           path: build/bin/CodexaScanner_${{ env.APP_VERSION }}_amd64.deb
@@ -127,7 +127,7 @@ jobs:
           go test ./...
           go vet ./...
       - name: Upload EXE
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-windows-amd64-exe
           path: build/bin/CodexaScanner.exe
@@ -184,7 +184,7 @@ jobs:
             "build/bin/CodexaScanner-${{ matrix.arch }}.dmg"
           test -s "build/bin/CodexaScanner-${{ matrix.arch }}.dmg"
       - name: Upload macOS DMG
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-macos-${{ matrix.arch }}-dmg
           path: build/bin/CodexaScanner-${{ matrix.arch }}.dmg
@@ -229,7 +229,7 @@ jobs:
           cd dist
           cosign sign-blob --yes SHA256SUMS.txt --bundle SHA256SUMS.txt.cosign.bundle
       - name: Upload checksums
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codexa-scanner-checksums
           path: |
