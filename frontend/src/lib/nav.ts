@@ -1,4 +1,4 @@
-export type ActiveTab = 'dashboard' | 'scanner' | 'analyzer' | 'subdomains' | 'fuzzer' | 'tls' | 'dns' | 'ip' | 'history' | 'assetTree' | 'playbook' | 'workspaces' | 'import' | 'inspector' | 'about' | 'cvefeed';
+export type ActiveTab = 'dashboard' | 'scanner' | 'analyzer' | 'subdomains' | 'fuzzer' | 'tls' | 'dns' | 'ip' | 'history' | 'assetTree' | 'playbook' | 'workspaces' | 'schedules' | 'import' | 'inspector' | 'about' | 'cvefeed';
 export type GuideLang = 'en' | 'my';
 
 export type NavGroup = 'dashboard' | 'network' | 'web' | 'assessment' | 'reports' | 'settings';
@@ -27,6 +27,7 @@ export const NAV_GROUPS: Record<NavGroup, { label: string; tabs: { id: ActiveTab
   ] },
   settings: { label: 'Settings', tabs: [
     { id: 'workspaces', label: 'Workspaces' },
+    { id: 'schedules', label: 'Schedules' },
     { id: 'import', label: 'Import' },
     { id: 'about', label: 'About' },
   ] },
