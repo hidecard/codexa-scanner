@@ -93,8 +93,12 @@ func (a *App) CreateWorkspace(name, description string) (int64, error) {
 		return 0, errors.New("workspace name is required")
 	}
 	description = strings.TrimSpace(description)
+	encDescription, err := a.encField(description)
+	if err != nil {
+		return 0, err
+	}
 	result, err := a.historyDB.Exec(`INSERT INTO workspaces(name, description, created_at)
-		VALUES (?, ?, ?)`, name, description, time.Now().UTC().Format(time.RFC3339Nano))
+		VALUES (?, ?, ?)`, name, encDescription, time.Now().UTC().Format(time.RFC3339Nano))
 	if err != nil {
 		return 0, err
 	}
@@ -118,6 +122,7 @@ func (a *App) ListWorkspaces() []Workspace {
 		if err := rows.Scan(&w.ID, &w.Name, &w.Description, &created); err != nil {
 			continue
 		}
+		w.Description = a.decField(w.Description)
 		w.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
 		workspaces = append(workspaces, w)
 	}
@@ -154,7 +159,7 @@ func (a *App) GetWorkspaceScans(workspaceID int64, limit int) []HistoryEntry {
 		if err := rows.Scan(&entry.ID, &entry.ScanType, &entry.Target, &raw, &created); err != nil {
 			continue
 		}
-		entry.Result = raw
+		entry.Result = a.decField(raw)
 		entry.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
 		entries = append(entries, entry)
 	}
@@ -171,9 +176,13 @@ func (a *App) SetFindingTag(historyID int64, findingID, tag string) error {
 	if !validTags[tag] {
 		return fmt.Errorf("invalid tag: %s (must be one of: verified, false_positive, needs_review, accepted_risk)", tag)
 	}
-	_, err := a.historyDB.Exec(`INSERT INTO finding_tags(history_id, finding_id, tag, created_at)
+	encTag, err := a.encField(tag)
+	if err != nil {
+		return err
+	}
+	_, err = a.historyDB.Exec(`INSERT INTO finding_tags(history_id, finding_id, tag, created_at)
 		VALUES (?, ?, ?, ?)
-		ON CONFLICT(history_id, finding_id) DO UPDATE SET tag = excluded.tag`, historyID, findingID, tag, time.Now().UTC().Format(time.RFC3339Nano))
+		ON CONFLICT(history_id, finding_id) DO UPDATE SET tag = excluded.tag`, historyID, findingID, encTag, time.Now().UTC().Format(time.RFC3339Nano))
 	return err
 }
 
@@ -194,6 +203,7 @@ func (a *App) GetFindingTags(historyID int64) []FindingTag {
 		if err := rows.Scan(&t.ID, &t.HistoryID, &t.FindingID, &t.Tag, &created); err != nil {
 			continue
 		}
+		t.Tag = a.decField(t.Tag)
 		t.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
 		tags = append(tags, t)
 	}
@@ -219,9 +229,13 @@ func (a *App) SetFindingNote(historyID int64, findingID, note string) error {
 		return a.DeleteFindingNote(historyID, findingID)
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	_, err := a.historyDB.Exec(`INSERT INTO finding_notes(history_id, finding_id, note, created_at, updated_at)
+	encNote, err := a.encField(note)
+	if err != nil {
+		return err
+	}
+	_, err = a.historyDB.Exec(`INSERT INTO finding_notes(history_id, finding_id, note, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT(history_id, finding_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at`, historyID, findingID, note, now, now)
+		ON CONFLICT(history_id, finding_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at`, historyID, findingID, encNote, now, now)
 	return err
 }
 
@@ -242,6 +256,7 @@ func (a *App) GetFindingNotes(historyID int64) []FindingNote {
 		if err := rows.Scan(&n.ID, &n.HistoryID, &n.FindingID, &n.Note, &created, &updated); err != nil {
 			continue
 		}
+		n.Note = a.decField(n.Note)
 		n.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
 		n.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updated)
 		notes = append(notes, n)
@@ -291,6 +306,13 @@ func (a *App) GetWorkspaceBranding(workspaceID int64) (*WorkspaceBranding, error
 	if err != nil {
 		return nil, err
 	}
+	b.CompanyName = a.decField(b.CompanyName)
+	b.AuditorName = a.decField(b.AuditorName)
+	b.ClientName = a.decField(b.ClientName)
+	b.LogoBase64 = a.decField(b.LogoBase64)
+	b.ExecutiveSummaryTmpl = a.decField(b.ExecutiveSummaryTmpl)
+	b.CustomFooter = a.decField(b.CustomFooter)
+	b.Disclaimer = a.decField(b.Disclaimer)
 	b.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updated)
 	b.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
 	return &b, nil
@@ -302,6 +324,13 @@ func (a *App) SetWorkspaceBranding(workspaceID int64, companyName, auditorName, 
 		return errors.New("invalid workspace ID")
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
+	for _, field := range []*string{&companyName, &auditorName, &clientName, &logoBase64, &executiveSummaryTemplate, &customFooter, &disclaimer} {
+		enc, err := a.encField(*field)
+		if err != nil {
+			return err
+		}
+		*field = enc
+	}
 
 	// Check if branding exists
 	var exists bool
@@ -353,11 +382,19 @@ func (a *App) CreateScheduledScan(workspaceID int64, name string, scanTypes, tar
 	}
 	scanTypesJSON, _ := json.Marshal(scanTypes)
 	targetsJSON, _ := json.Marshal(targets)
+	encTargets, err := a.encField(string(targetsJSON))
+	if err != nil {
+		return 0, err
+	}
+	encWebhook, err := a.encField(webhookURL)
+	if err != nil {
+		return 0, err
+	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	nextRun := computeNextCronRun(scheduleCron, now)
 	result, err := a.historyDB.Exec(`INSERT INTO scheduled_scans(workspace_id, name, enabled, scan_types, targets, schedule_cron, webhook_url, webhook_type, next_run_at, created_at, updated_at)
 		VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		workspaceID, name, string(scanTypesJSON), string(targetsJSON), scheduleCron, webhookURL, webhookType, nextRun, now, now)
+		workspaceID, name, string(scanTypesJSON), encTargets, scheduleCron, encWebhook, webhookType, nextRun, now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -382,8 +419,9 @@ func (a *App) ListScheduledScans(workspaceID int64) []ScheduledScan {
 		if err := rows.Scan(&s.ID, &s.WorkspaceID, &s.Name, &s.Enabled, &scanTypesJSON, &targetsJSON, &s.ScheduleCron, &s.WebhookURL, &s.WebhookType, &s.AlertMode, &s.LastGrade, &s.LastRisk, &lastRun, &nextRun, &created, &updated); err != nil {
 			continue
 		}
+		s.WebhookURL = a.decField(s.WebhookURL)
 		json.Unmarshal([]byte(scanTypesJSON), &s.ScanTypes)
-		json.Unmarshal([]byte(targetsJSON), &s.Targets)
+		json.Unmarshal([]byte(a.decField(targetsJSON)), &s.Targets)
 		if lastRun != "" {
 			if t, err := time.Parse(time.RFC3339Nano, lastRun); err == nil {
 				s.LastRunAt = &t
@@ -417,8 +455,9 @@ func (a *App) GetScheduledScan(scheduleID int64) (*ScheduledScan, error) {
 	if err != nil {
 		return nil, err
 	}
+	s.WebhookURL = a.decField(s.WebhookURL)
 	json.Unmarshal([]byte(scanTypesJSON), &s.ScanTypes)
-	json.Unmarshal([]byte(targetsJSON), &s.Targets)
+	json.Unmarshal([]byte(a.decField(targetsJSON)), &s.Targets)
 	if lastRun != "" {
 		if t, err := time.Parse(time.RFC3339Nano, lastRun); err == nil {
 			s.LastRunAt = &t
@@ -443,14 +482,22 @@ func (a *App) UpdateScheduledScan(scheduleID int64, name string, enabled bool, s
 	nextRun := computeNextCronRun(scheduleCron, now)
 	scanTypesJSON, _ := json.Marshal(scanTypes)
 	targetsJSON, _ := json.Marshal(targets)
+	encTargets, err := a.encField(string(targetsJSON))
+	if err != nil {
+		return err
+	}
+	encWebhook, err := a.encField(webhookURL)
+	if err != nil {
+		return err
+	}
 	enabledInt := 0
 	if enabled {
 		enabledInt = 1
 	}
-	_, err := a.historyDB.Exec(`UPDATE scheduled_scans SET
+	_, err = a.historyDB.Exec(`UPDATE scheduled_scans SET
 		name = ?, enabled = ?, scan_types = ?, targets = ?, schedule_cron = ?, webhook_url = ?, webhook_type = ?, next_run_at = ?, updated_at = ?
 		WHERE id = ?`,
-		name, enabledInt, string(scanTypesJSON), string(targetsJSON), scheduleCron, webhookURL, webhookType, nextRun, now, scheduleID)
+		name, enabledInt, string(scanTypesJSON), encTargets, scheduleCron, encWebhook, webhookType, nextRun, now, scheduleID)
 	return err
 }
 

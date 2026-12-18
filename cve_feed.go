@@ -450,7 +450,7 @@ func (a *App) extractTechnologiesFromHistory() (map[string][]string, error) {
 		switch scanType {
 		case "http":
 			var results []BulkHeaderResult
-			if err := json.Unmarshal([]byte(resultJSON), &results); err == nil {
+			if err := json.Unmarshal([]byte(a.decField(resultJSON)), &results); err == nil {
 				for _, r := range results {
 					if r.Error != "" {
 						continue
@@ -471,7 +471,7 @@ func (a *App) extractTechnologiesFromHistory() (map[string][]string, error) {
 			}
 		case "port", "cidr":
 			var results []PortFinding
-			if err := json.Unmarshal([]byte(resultJSON), &results); err == nil {
+			if err := json.Unmarshal([]byte(a.decField(resultJSON)), &results); err == nil {
 				for _, r := range results {
 					if r.Banner != "" {
 						if product, version := extractVersionFromBanner(r.Banner); product != "" {

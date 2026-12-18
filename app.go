@@ -18,6 +18,7 @@ type App struct {
 	activeScan *portScan
 	nextScanID uint64
 	historyDB  *sql.DB
+	cipher     *fieldCipher
 
 	schedulerMu   sync.Mutex
 	schedulerStop chan struct{}
@@ -95,13 +96,15 @@ func (a *App) startup(ctx context.Context) {
 	log.Printf("Codexa Scanner: Data dir: %s", dir)
 	dbPath := filepath.Join(dir, "history.sqlite")
 	log.Printf("Codexa Scanner: Database path: %s", dbPath)
-	db, err := openScanHistory(dbPath)
+	db, cipher, err := openEncryptedHistory(dbPath)
 	if err != nil {
 		log.Printf("Codexa Scanner: local scan history unavailable at %s: %v", dbPath, err)
 		return
 	}
 	log.Println("Codexa Scanner: Database opened successfully")
 	a.historyDB = db
+	a.cipher = cipher
+	log.Printf("Codexa Scanner: history encryption on (key source: %s)", cipher.source)
 	loadCachedFeedAdvisories(db)
 	a.startScheduler()
 	log.Println("Codexa Scanner: Startup complete")

@@ -58,12 +58,16 @@ func (a *App) getSetting(key string) string {
 	}
 	var v string
 	_ = a.historyDB.QueryRow(`SELECT value FROM app_settings WHERE key = ?`, key).Scan(&v)
-	return v
+	return a.decField(v)
 }
 
 func (a *App) setSetting(key, value string) error {
-	_, err := a.historyDB.Exec(`INSERT INTO app_settings(key, value) VALUES(?, ?)
-		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
+	enc, err := a.encField(value)
+	if err != nil {
+		return err
+	}
+	_, err = a.historyDB.Exec(`INSERT INTO app_settings(key, value) VALUES(?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, enc)
 	return err
 }
 
@@ -235,7 +239,7 @@ func (a *App) latestAuditSnapshot(target string) auditSnapshot {
 	if err != nil {
 		return auditSnapshot{}
 	}
-	return parseAuditSnapshot(raw)
+	return parseAuditSnapshot(a.decField(raw))
 }
 
 func parseAuditSnapshot(raw string) auditSnapshot {

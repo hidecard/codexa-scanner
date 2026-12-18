@@ -139,9 +139,17 @@ type CIDRSweepDiff struct {
 	Note         string    `json:"note,omitempty"`
 }
 
-// openScanHistory opens (or creates) a SQLite history database and applies its schema.
-// SQLite is restricted to one connection to avoid unsafe concurrent writers and locks.
+// openScanHistory opens the history database WITHOUT encryption key
+// resolution or migration. It exists for tests that construct App values
+// manually; production startup must use openEncryptedHistory (encryption.go)
+// or values will be stored as plaintext and encrypted rows unreadable.
 func openScanHistory(path string) (*sql.DB, error) {
+	return openHistoryDB(path)
+}
+
+// openHistoryDB opens (or creates) a SQLite history database and applies its schema.
+// SQLite is restricted to one connection to avoid unsafe concurrent writers and locks.
+func openHistoryDB(path string) (*sql.DB, error) {
 	if path == "" {
 		return nil, os.ErrInvalid
 	}
@@ -160,6 +168,10 @@ func openScanHistory(path string) (*sql.DB, error) {
 	db.SetConnMaxLifetime(0)
 
 	if _, err = db.Exec(`PRAGMA busy_timeout = 5000`); err == nil {
+		// Zero freed content so deleted/updated plaintext does not linger.
+		_, err = db.Exec(`PRAGMA secure_delete = ON`)
+	}
+	if err == nil {
 		_, err = db.Exec(`CREATE TABLE IF NOT EXISTS workspaces (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
@@ -309,12 +321,16 @@ func (a *App) saveHistory(scanType, target string, result any, workspaceID int64
 	if err != nil {
 		return err
 	}
+	stored, err := a.encField(string(encoded))
+	if err != nil {
+		return err
+	}
 	var wsID any
 	if workspaceID > 0 {
 		wsID = workspaceID
 	}
 	_, err = a.historyDB.Exec(`INSERT INTO scan_history(scan_type, target, result_json, created_at, workspace_id)
-		VALUES (?, ?, ?, ?, ?)`, strings.ToLower(strings.TrimSpace(scanType)), redactedTarget, string(encoded), time.Now().UTC().Format(time.RFC3339Nano), wsID)
+		VALUES (?, ?, ?, ?, ?)`, strings.ToLower(strings.TrimSpace(scanType)), redactedTarget, stored, time.Now().UTC().Format(time.RFC3339Nano), wsID)
 	if err != nil {
 		return err
 	}
@@ -371,7 +387,7 @@ func (a *App) SearchScanHistory(limit int, scanType string, query string) []Hist
 		if err := rows.Scan(&entry.ID, &entry.ScanType, &entry.Target, &raw, &created); err != nil {
 			return []HistoryEntry{}
 		}
-		entry.Result = raw
+		entry.Result = a.decField(raw)
 		entry.CreatedAt, err = time.Parse(time.RFC3339Nano, created)
 		if err != nil {
 			return []HistoryEntry{}
@@ -426,7 +442,7 @@ func (a *App) DiffLatestPortScans(target string) PortScanDiff {
 		if err := rows.Scan(&raw, &created); err != nil {
 			return diff
 		}
-		ports, err := decodePortSnapshot([]byte(raw))
+		ports, err := decodePortSnapshot([]byte(a.decField(raw)))
 		if err != nil {
 			return diff
 		}
@@ -649,7 +665,7 @@ func (a *App) DiffLatestWebAuditScans(target string) WebAuditDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			// Bulk snapshots are not directly comparable here.
 			continue
 		}
@@ -757,7 +773,7 @@ func (a *App) DiffLatestSubdomainScans(target string) SubdomainDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -817,7 +833,7 @@ func (a *App) DiffLatestDNSScans(target string) DNSIntelligenceDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -886,7 +902,7 @@ func (a *App) DiffLatestTLSInspections(target string) TLSInspectionDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -965,7 +981,7 @@ func (a *App) DiffLatestPathFuzzScans(target string) PathFuzzDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -1025,7 +1041,7 @@ func (a *App) DiffLatestTLSInspectionScans(target string) TLSInspectionDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -1093,7 +1109,7 @@ func (a *App) DiffLatestDNSIntelligenceScans(target string) DNSIntelligenceDiff 
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -1160,7 +1176,7 @@ func (a *App) DiffLatestIPInformationScans(target string) IPInformationDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})
@@ -1227,7 +1243,7 @@ func (a *App) DiffLatestCIDRSweepScans(target string) CIDRSweepDiff {
 			return diff
 		}
 		var result map[string]any
-		if err := json.Unmarshal([]byte(raw), &result); err != nil {
+		if err := json.Unmarshal([]byte(a.decField(raw)), &result); err != nil {
 			continue
 		}
 		snaps = append(snaps, snap{at: at, result: result})

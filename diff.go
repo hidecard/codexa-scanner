@@ -62,6 +62,7 @@ func (a *App) loadHistorySnapshot(id int64) (historySnapshot, error) {
 	if err != nil {
 		return snap, err
 	}
+	snap.result = a.decField(snap.result)
 	snap.createdAt, err = time.Parse(time.RFC3339Nano, created)
 	return snap, err
 }
