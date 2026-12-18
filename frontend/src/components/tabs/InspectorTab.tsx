@@ -93,39 +93,39 @@ export function InspectorTab({ activeTab, handleInspect, handleReplay, inspectAl
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-4">
               <h3 className="text-sm font-bold">Inspection Result</h3>
               <div className="space-y-3">
-                {inspectResult.Request && (
+                {inspectResult.request && (
                   <details className="rounded-lg border border-slate-800 bg-slate-950">
-                    <summary className="p-3 cursor-pointer font-semibold text-emerald-300">REQUEST {inspectResult.Request.Method} {inspectResult.Request.URL}</summary>
+                    <summary className="p-3 cursor-pointer font-semibold text-emerald-300">REQUEST {inspectResult.request.method} {inspectResult.request.url}</summary>
                     <div className="px-3 pb-3 space-y-1 font-mono text-[11px] text-slate-300">
-                      {Object.entries(inspectResult.Request.Headers).map(([k, v]) => (
+                      {Object.entries(inspectResult.request.headers).map(([k, v]) => (
                         <div key={k} className="border-b border-slate-800 py-1"><span className="text-slate-500">{k}:</span> {v}</div>
                       ))}
-                      {inspectResult.Request.Body && (
+                      {inspectResult.request.body && (
                         <div className="mt-2 pt-2 border-t border-slate-800">
                           <div className="text-xs text-slate-500">Body:</div>
-                          <pre className="mt-1 whitespace-pre-wrap break-all text-slate-200">{inspectResult.Request.Body}</pre>
+                          <pre className="mt-1 whitespace-pre-wrap break-all text-slate-200">{inspectResult.request.body}</pre>
                         </div>
                       )}
                     </div>
                   </details>
                 )}
-                {inspectResult.Response && (
+                {inspectResult.response && (
                   <details className="rounded-lg border border-slate-800 bg-slate-950">
-                    <summary className="p-3 cursor-pointer font-semibold text-emerald-300">RESPONSE HTTP/1.1 {inspectResult.Response.StatusCode} {inspectResult.Response.BodyTruncated ? '(body truncated to 64 KiB)' : ''}</summary>
+                    <summary className="p-3 cursor-pointer font-semibold text-emerald-300">RESPONSE HTTP/1.1 {inspectResult.response.statusCode} {inspectResult.response.bodyTruncated ? '(body truncated to 64 KiB)' : ''}</summary>
                     <div className="px-3 pb-3 space-y-1 font-mono text-[11px] text-slate-300">
-                      {Object.entries(inspectResult.Response.Headers).map(([k, v]) => (
+                      {Object.entries(inspectResult.response.headers).map(([k, v]) => (
                         <div key={k} className="border-b border-slate-800 py-1"><span className="text-slate-500">{k}:</span> {v}</div>
                       ))}
                       <div className="mt-2 pt-2 border-t border-slate-800">
                         <div className="text-xs text-slate-500">Body:</div>
-                        <pre className="mt-1 whitespace-pre-wrap break-all text-slate-200">{inspectResult.Response.Body || '(empty)'}</pre>
+                        <pre className="mt-1 whitespace-pre-wrap break-all text-slate-200">{inspectResult.response.body || '(empty)'}</pre>
                       </div>
-                      {inspectResult.Response.TLS && (
+                      {inspectResult.response.tls && (
                         <div className="mt-2 pt-2 border-t border-slate-800 text-xs">
-                          <div className="text-sky-400">TLS: {inspectResult.Response.TLS.Version} {inspectResult.Response.TLS.CipherSuite} (verified: {inspectResult.Response.TLS.Verified ? 'yes' : 'no'})</div>
-                          <div className="text-slate-400">Subject: {inspectResult.Response.TLS.Subject}</div>
-                          <div className="text-slate-400">Issuer: {inspectResult.Response.TLS.Issuer}</div>
-                          <div className="text-slate-400">Expires: {inspectResult.Response.TLS.ExpiresAt} ({inspectResult.Response.TLS.DaysRemaining} days)</div>
+                          <div className="text-sky-400">TLS: {inspectResult.response.tls.version} {inspectResult.response.tls.cipherSuite} (verified: {inspectResult.response.tls.verified ? 'yes' : 'no'})</div>
+                          <div className="text-slate-400">Subject: {inspectResult.response.tls.subject}</div>
+                          <div className="text-slate-400">Issuer: {inspectResult.response.tls.issuer}</div>
+                          <div className="text-slate-400">Expires: {inspectResult.response.tls.expiresAt} ({inspectResult.response.tls.daysRemaining} days)</div>
                         </div>
                       )}
                     </div>

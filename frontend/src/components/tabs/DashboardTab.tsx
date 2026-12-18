@@ -102,7 +102,7 @@ export function DashboardTab({ findings, activeTab, errorMessage, historyEntries
                   const parsed = JSON.parse(latestHTTP.result);
                   const urls = Array.isArray(parsed) ? parsed.map((r: any) => r.url).filter((u: string) => u) : [];
                   if (urls.length) {
-                    await AnalyzeBulkURLs(urls.join('\n'), 10, true, 0, 0, 0, '', 10, {}, '', '', '');
+                    await AnalyzeBulkURLs(urls.join('\n'), 10, true, 0, 0, 0, '', 10, {}, '', '', '', main.CustomRulesFile.createFrom({ secretPatterns: [], headerRules: [], pathWordlists: [] }));
                   }
                 } catch {}
               }

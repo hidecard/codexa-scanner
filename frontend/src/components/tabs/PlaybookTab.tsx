@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActiveTab } from '../../lib/nav';
 import { GuideLang } from '../../lib/nav';
+import { LessonLink } from '../LessonLink';
 
 export interface PlaybookTabProps {
   activeTab: ActiveTab;
@@ -37,11 +38,14 @@ export function PlaybookTab({ activeTab, detectedTechStack, guideText, playbookL
               const q=playbookQuery.toLowerCase().trim(); if(!q) return true;
               return (e.id||'').toLowerCase().includes(q) || (e.title?.en||'').toLowerCase().includes(q) || (e.title?.my||'').includes(playbookQuery);
             }).map((e:any)=>(
-              <button key={e.id} type="button" onClick={()=>{ setFindingDrawerId(e.id); setPlaybookStack(detectedTechStack); }} className="text-left rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-emerald-700">
-                <div className="font-mono text-[11px] text-emerald-400">{e.id}</div>
-                <div className="mt-1 text-sm font-semibold">{playbookLang==='my' ? (e.title?.my || e.title?.en) : (e.title?.en || e.title?.my)}</div>
-                <div className="mt-2 line-clamp-3 text-xs text-slate-400">{guideText(e,'mechanism')}</div>
-              </button>
+              <div key={e.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-emerald-700">
+                <button type="button" onClick={()=>{ setFindingDrawerId(e.id); setPlaybookStack(detectedTechStack); }} className="block w-full text-left">
+                  <div className="font-mono text-[11px] text-emerald-400">{e.id}</div>
+                  <div className="mt-1 text-sm font-semibold">{playbookLang==='my' ? (e.title?.my || e.title?.en) : (e.title?.en || e.title?.my)}</div>
+                  <div className="mt-2 line-clamp-3 text-xs text-slate-400">{guideText(e,'mechanism')}</div>
+                </button>
+                <LessonLink findingId={e.id} lang={playbookLang} className="mt-3 block text-left text-xs text-sky-400 hover:text-sky-300 hover:underline" />
+              </div>
             ))}
           </div>
         </div>

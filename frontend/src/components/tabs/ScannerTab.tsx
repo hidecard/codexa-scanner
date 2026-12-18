@@ -2,6 +2,7 @@ import React from 'react';
 import { ExportJSON, ExportPortsCSV } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { ActiveTab } from '../../lib/nav';
+import { CIDRSweepResult } from '../../lib/cidr';
 
 export interface ScannerTabProps {
   activeTab: ActiveTab;
@@ -9,7 +10,7 @@ export interface ScannerTabProps {
   cidrError: string;
   cidrJitterMs: number;
   cidrProgress: number;
-  cidrResults: main.CIDRSweepResult | null;
+  cidrResults: CIDRSweepResult | null;
   cidrRps: number;
   cidrScopeConfirmed: boolean;
   cidrStartPort: number;
@@ -410,24 +411,24 @@ export function ScannerTab({ activeTab, cidrEndPort, cidrError, cidrJitterMs, ci
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/60 font-mono">
-                      {cidrResults.hosts.length === 0 ? (
+                      {(cidrResults.hosts ?? []).length === 0 ? (
                         <tr>
                           <td colSpan={4} className="py-8 text-center text-slate-500 font-sans">
                             {isCIDRScanning ? 'Sweeping subnet...' : 'No live hosts found.'}
                           </td>
                         </tr>
                       ) : (
-                        cidrResults.hosts
-                          .filter((h) => h.ports.length > 0)
+                        (cidrResults.hosts ?? [])
+                          .filter((h) => (h.ports?.length ?? 0) > 0)
                           .map((host) => (
                             <tr key={host.ip} className="hover:bg-slate-800/40">
                               <td data-label="IP" className="py-2.5 px-4 font-bold text-emerald-400">{host.ip}</td>
                               <td data-label="Hostname" className="py-2.5 px-4 text-sky-300">{host.hostname || <span className="text-slate-600">-</span>}</td>
                               <td data-label="Open Ports" className="py-2.5 px-4 text-amber-300">
-                                {host.ports.map((p) => p.port).join(', ')}
+                                {(host.ports ?? []).map((p) => p.port).join(', ')}
                               </td>
                               <td data-label="Services" className="break-all py-2.5 px-4 text-slate-300 sm:truncate sm:max-w-md">
-                                {host.ports.map((p) => (
+                                {(host.ports ?? []).map((p) => (
                                   <div key={p.port} className="whitespace-nowrap">
                                     <span className="text-sky-300">{p.service}</span>:{p.port}/tcp{' '}
                                     {p.banner ? <span className="text-slate-400">{p.banner}</span> : <span className="text-slate-600">-</span>}

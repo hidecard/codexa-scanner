@@ -1,6 +1,7 @@
 import React from 'react';
 import { main } from '../../../wailsjs/go/models';
 import { GuideLang } from '../../lib/nav';
+import { LessonLink } from '../LessonLink';
 
 export interface FindingDrawerProps {
   detectedTechStack: string;
@@ -46,6 +47,7 @@ export function FindingDrawer({ detectedTechStack, findingDrawerHistoryId, findi
                   <button type="button" onClick={()=>setFindingDrawerId(null)} className="rounded border border-slate-700 px-2 py-1 text-xs">Close</button>
                 </div>
               </div>
+              <LessonLink findingId={findingDrawerId} lang={playbookLang} className="mt-3 block text-left text-sm text-sky-400 hover:text-sky-300 hover:underline" />
               <section aria-label="Analyst triage" className="mt-4 rounded border border-slate-800 bg-slate-950/50 p-3">
                 <h4 className="text-sm font-semibold text-emerald-300">Analyst triage</h4>
                 {findingDrawerHistoryId === null ? (
