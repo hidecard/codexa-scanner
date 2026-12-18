@@ -52,6 +52,10 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm audit signatures
+      - name: Frontend typecheck
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm run typecheck
       - name: Frontend tests
         if: ${{ !cancelled() }}
         working-directory: frontend
