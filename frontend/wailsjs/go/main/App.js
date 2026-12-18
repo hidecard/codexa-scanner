@@ -250,6 +250,10 @@ export function GetAlertSettings() {
   return window['go']['main']['App']['GetAlertSettings']();
 }
 
+export function GetEncryptionStatus() {
+  return window['go']['main']['App']['GetEncryptionStatus']();
+}
+
 export function SaveAlertSettings(arg1, arg2, arg3) {
   return window['go']['main']['App']['SaveAlertSettings'](arg1, arg2, arg3);
 }

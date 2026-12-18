@@ -118,6 +118,8 @@ export function RunScheduledScan(arg1:any):Promise<any>;
 export function UpdateScheduledScan(arg1:any,arg2:any,arg3:any,arg4:any,arg5:any,arg6:any,arg7:any,arg8:any):Promise<any>;
 export function SetScheduleAlertMode(arg1:any,arg2:any):Promise<any>;
 export function GetAlertSettings():Promise<any>;
+
+export function GetEncryptionStatus():Promise<any>;
 export function SaveAlertSettings(arg1:any,arg2:any,arg3:any):Promise<any>;
 export function SendTelegramTest():Promise<any>;
 export function SendDiscordTest():Promise<any>;
