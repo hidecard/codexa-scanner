@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   CreateScheduledScan, ListScheduledScans, DeleteScheduledScan, RunScheduledScan,
   UpdateScheduledScan, SetScheduleAlertMode, GetAlertSettings, SaveAlertSettings,
-  SendTelegramTest, SendDiscordTest,
+  SendTelegramTest, SendDiscordTest, GetEncryptionStatus,
 } from '../../../wailsjs/go/main/App';
 import { ActiveTab } from '../../lib/nav';
 
@@ -29,7 +29,7 @@ const L = {
     last: 'Last run', next: 'Next run', grade: 'Grade', runNow: 'Run now', del: 'Delete', enabled: 'Enabled',
     tg: 'Telegram alerts', tgHelp: 'Create a bot with @BotFather, send it a message, then paste the bot token and your chat ID. The token is stored only in the local database and never shown again.',
     token: 'Bot token (leave blank to keep saved)', chat: 'Chat ID', discord: 'Discord webhook URL (optional, blank keeps saved)',
-    save: 'Save alert settings', testTg: 'Send Telegram test', testDc: 'Send Discord test', configured: 'configured', notConfigured: 'not configured',
+    encOn: 'History encryption: ON (AES-256-GCM, key:', encOff: 'History encryption: OFF', save: 'Save alert settings', testTg: 'Send Telegram test', testDc: 'Send Discord test', configured: 'configured', notConfigured: 'not configured',
   },
   my: {
     title: 'အချိန်သတ် ပြန်စစ်ဆေးမှုများ', sub: 'App ဖွင့်ထားချိန်တွင် target များကို အလိုအလျောက် ပြန်စစ်ပြီး ရလဒ် ပိုဆိုးလာမှသာ (grade ကျ၊ risk တက်၊ High/Critical အသစ်) Telegram/Discord alert ပို့မည်။ ပထမအကြိမ်သည် baseline ဖြစ်သည်။',
@@ -39,7 +39,7 @@ const L = {
     last: 'နောက်ဆုံး run', next: 'နောက် run', grade: 'Grade', runNow: 'အခု run', del: 'ဖျက်', enabled: 'ဖွင့်ထား',
     tg: 'Telegram alert များ', tgHelp: '@BotFather ဖြင့် bot ဖန်တီးပြီး message ပို့ပါ၊ ထို့နောက် bot token နှင့် chat ID ထည့်ပါ။ Token ကို local database တွင်သာ သိမ်းပြီး ပြန်မပြပါ။',
     token: 'Bot token (သိမ်းပြီးသား ထားရန် အလွတ်ထား)', chat: 'Chat ID', discord: 'Discord webhook URL (ရွေးချယ်နိုင်)',
-    save: 'Alert setting သိမ်း', testTg: 'Telegram test ပို့', testDc: 'Discord test ပို့', configured: 'သတ်မှတ်ပြီး', notConfigured: 'မသတ်မှတ်ရသေး',
+    encOn: 'History encryption: ဖွင့်ထား (AES-256-GCM, key:', encOff: 'History encryption: ပိတ်ထား', save: 'Alert setting သိမ်း', testTg: 'Telegram test ပို့', testDc: 'Discord test ပို့', configured: 'သတ်မှတ်ပြီး', notConfigured: 'မသတ်မှတ်ရသေး',
   },
 };
 
@@ -59,6 +59,7 @@ export function SchedulesTab({ activeTab, workspaces }: { activeTab: ActiveTab; 
   const [discord, setDiscord] = useState('');
   const [tgConfigured, setTgConfigured] = useState(false);
   const [dcConfigured, setDcConfigured] = useState(false);
+  const [encStatus, setEncStatus] = useState<{ enabled: boolean; keySource: string } | null>(null);
 
   const refresh = useCallback(async (ws: number) => {
     if (!ws) { setSchedules([]); return; }
@@ -74,6 +75,7 @@ export function SchedulesTab({ activeTab, workspaces }: { activeTab: ActiveTab; 
       setTgConfigured(!!s?.telegramConfigured); setDcConfigured(!!s?.discordConfigured);
       if (s?.telegramChatId) setChatId(s.telegramChatId);
     }).catch(() => {});
+    GetEncryptionStatus().then((s: any) => setEncStatus(s || null)).catch(() => {});
   }, [activeTab, workspaces, workspaceId, refresh]);
 
   if (activeTab !== 'schedules') return null;
@@ -114,6 +116,11 @@ export function SchedulesTab({ activeTab, workspaces }: { activeTab: ActiveTab; 
         </div>
         <p className="text-xs text-slate-400">{t.sub}</p>
         <p className="text-xs text-amber-400">{t.notice}</p>
+        {encStatus && (
+          <p className="text-xs text-emerald-400">
+            {encStatus.enabled ? `${t.encOn} ${encStatus.keySource})` : t.encOff}
+          </p>
+        )}
 
         <div className="flex flex-wrap gap-3">
           <select aria-label={t.workspace} value={workspaceId} onChange={(e) => { setWorkspaceId(Number(e.target.value)); void refresh(Number(e.target.value)); }} className={inputCls}>

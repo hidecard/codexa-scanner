@@ -6,7 +6,7 @@ import { SchedulesTab } from './SchedulesTab';
 vi.mock('../../../wailsjs/go/main/App', () => ({
   CreateScheduledScan: vi.fn(), ListScheduledScans: vi.fn(), DeleteScheduledScan: vi.fn(),
   RunScheduledScan: vi.fn(), UpdateScheduledScan: vi.fn(), SetScheduleAlertMode: vi.fn(),
-  GetAlertSettings: vi.fn(), SaveAlertSettings: vi.fn(), SendTelegramTest: vi.fn(), SendDiscordTest: vi.fn(),
+  GetAlertSettings: vi.fn(), SaveAlertSettings: vi.fn(), SendTelegramTest: vi.fn(), SendDiscordTest: vi.fn(), GetEncryptionStatus: vi.fn(),
 }));
 
 const ws = [{ id: 1, name: 'Client' }];
@@ -15,6 +15,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   (Api.ListScheduledScans as any).mockResolvedValue([]);
   (Api.GetAlertSettings as any).mockResolvedValue({ telegramConfigured: false, telegramChatId: '', discordConfigured: false });
+  (Api.GetEncryptionStatus as any).mockResolvedValue({ enabled: true, keySource: 'keyring' });
 });
 
 describe('SchedulesTab', () => {
@@ -52,5 +53,9 @@ describe('SchedulesTab', () => {
     fireEvent.click(screen.getByText('Save alert settings'));
     await waitFor(() => expect(Api.SaveAlertSettings).toHaveBeenCalledWith('tok123', '42', ''));
     await waitFor(() => expect((screen.getByLabelText(/Bot token/) as HTMLInputElement).value).toBe(''));
+  });
+  it('shows history encryption status', async () => {
+    render(<SchedulesTab activeTab="schedules" workspaces={ws} />);
+    await waitFor(() => expect(screen.getByText(/History encryption: ON \(AES-256-GCM, key: keyring\)/)).toBeTruthy());
   });
 });

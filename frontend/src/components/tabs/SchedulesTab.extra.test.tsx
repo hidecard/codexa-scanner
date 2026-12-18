@@ -6,7 +6,7 @@ import { SchedulesTab } from './SchedulesTab';
 vi.mock('../../../wailsjs/go/main/App', () => ({
   CreateScheduledScan: vi.fn(), ListScheduledScans: vi.fn(), DeleteScheduledScan: vi.fn(),
   RunScheduledScan: vi.fn(), UpdateScheduledScan: vi.fn(), SetScheduleAlertMode: vi.fn(),
-  GetAlertSettings: vi.fn(), SaveAlertSettings: vi.fn(), SendTelegramTest: vi.fn(), SendDiscordTest: vi.fn(),
+  GetAlertSettings: vi.fn(), SaveAlertSettings: vi.fn(), SendTelegramTest: vi.fn(), SendDiscordTest: vi.fn(), GetEncryptionStatus: vi.fn(),
 }));
 
 const workspaces = [{ id: 1, name: 'Client' }, { id: 2, name: 'Lab' }];
@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   (Api.ListScheduledScans as any).mockResolvedValue([]);
   (Api.GetAlertSettings as any).mockResolvedValue({ telegramConfigured: false, telegramChatId: '', discordConfigured: false });
+  (Api.GetEncryptionStatus as any).mockResolvedValue({ enabled: true, keySource: 'keyfile' });
 });
 
 describe('SchedulesTab extra flows', () => {
