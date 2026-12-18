@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -86,6 +87,7 @@ func TestEncryptedHistoryMigrationAndAtRest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer legacy.Close() // explicit Close below; double-close is a no-op error
 	legacyApp := &App{historyDB: legacy}
 	if err := legacyApp.saveHistory("http", "example.test", map[string]any{
 		"grade": "C", "marker": "PLAINTEXT-MARKER-123",
@@ -110,6 +112,7 @@ func TestEncryptedHistoryMigrationAndAtRest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer db.Close()
 	if cipher.source != keySourceKeyring {
 		t.Fatalf("key source = %q, want keyring", cipher.source)
 	}
@@ -182,6 +185,7 @@ func TestKeyfileFallbackWhenKeyringUnavailable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer db.Close()
 	if cipher.source != keySourceKeyfile {
 		t.Fatalf("source = %q, want keyfile", cipher.source)
 	}
@@ -189,7 +193,9 @@ func TestKeyfileFallbackWhenKeyringUnavailable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0600 {
+	// Unix permission bits are not exposed on Windows (key file inherits
+	// directory ACLs there); existence above is the portable assertion.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
 		t.Fatalf("key file mode = %v, want 0600", info.Mode().Perm())
 	}
 	app := &App{historyDB: db, cipher: cipher}
@@ -221,6 +227,7 @@ func TestEnvKeyOverrideAndMissingKeyRefusal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer db.Close()
 	if cipher.source != keySourceEnv {
 		t.Fatalf("source = %q, want env", cipher.source)
 	}
