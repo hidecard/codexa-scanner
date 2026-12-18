@@ -54,6 +54,7 @@ import { main } from '../wailsjs/go/models';
 import { AssetTreeNode, assetTreeToSVG, buildAssetTree, filterAssetTree } from './assetTree';
 import { ActiveTab, GuideLang, NavGroup, NAV_GROUPS, GROUP_ORDER } from './lib/nav';
 import { errorMessage, loadRuleFile, parseCustomHeaders } from './lib/helpers';
+import { CIDRSweepResult } from './lib/cidr';
 import { DashboardTab } from './components/tabs/DashboardTab';
 import { ScannerTab } from './components/tabs/ScannerTab';
 import { AnalyzerTab } from './components/tabs/AnalyzerTab';
@@ -77,7 +78,7 @@ import { CveFeedTab } from './components/tabs/CveFeedTab';
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [expandedGroups, setExpandedGroups] = useState<Set<NavGroup>>(new Set());
-  const navRef = useRef<HTMLNavElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -114,7 +115,7 @@ export default function App() {
   const [cidrJitterMs, setCidrJitterMs] = useState(0);
   const [isCIDRScanning, setIsCIDRScanning] = useState(false);
   const [cidrProgress, setCidrProgress] = useState(0);
-  const [cidrResults, setCidrResults] = useState<main.CIDRSweepResult | null>(null);
+  const [cidrResults, setCidrResults] = useState<CIDRSweepResult | null>(null);
   const [cidrError, setCidrError] = useState('');
 
   // --- Bulk HTTP Analyzer States ---
@@ -260,7 +261,7 @@ export default function App() {
 
     // CIDR Sweep events
     EventsOn('cidr:progress', (pct: number) => setCidrProgress(pct));
-    EventsOn('cidr:sweep-done', (result: main.CIDRSweepResult) => {
+    EventsOn('cidr:sweep-done', (result: CIDRSweepResult) => {
       setIsCIDRScanning(false);
       setIsPaused(false);
       setCidrResults(result);
@@ -495,7 +496,7 @@ export default function App() {
     setHttpError('');
     try {
       const headers = parseCustomHeaders(customHeaders);
-      const res = await AnalyzeBulkURLs(bulkUrls, Number(httpThreads), allowPrivateForBatch, Number(httpDelayMs), Number(httpRps), Number(httpJitterMs), requestUserAgent, Number(requestTimeout), headers, proxyURL, scopeFileText, excludeFileText);
+      const res = await AnalyzeBulkURLs(bulkUrls, Number(httpThreads), allowPrivateForBatch, Number(httpDelayMs), Number(httpRps), Number(httpJitterMs), requestUserAgent, Number(requestTimeout), headers, proxyURL, scopeFileText, excludeFileText, main.CustomRulesFile.createFrom({ secretPatterns: [], headerRules: [], pathWordlists: [] }));
       setHttpResults(res || []);
     } catch (error) {
       setHttpError(errorMessage(error, 'Unable to analyze the URLs. Check the inputs and try again.'));
@@ -738,7 +739,7 @@ export default function App() {
         result = useWorkspace && importWorkspaceID ? await ImportNmapXMLToWorkspace(text, importWorkspaceID) : await ImportNmapXML(text);
       }
       setNmapImportResult(result);
-      if (result.Errors?.length) setImportError(result.Errors.join('; '));
+      if (result.errors?.length) setImportError(result.errors.join('; '));
       await refreshHistory();
     } catch (error) {
       setImportError(errorMessage(error, 'Import failed'));
@@ -761,7 +762,7 @@ export default function App() {
         result = useWorkspace && importWorkspaceID ? await ImportSubdomainsToWorkspace(text, importWorkspaceID) : await ImportSubdomains(text);
       }
       setSubdomainImportResult(result);
-      if (result.Errors?.length) setImportError(result.Errors.join('; '));
+      if (result.errors?.length) setImportError(result.errors.join('; '));
       await refreshHistory();
     } catch (error) {
       setImportError(errorMessage(error, 'Import failed'));
@@ -787,7 +788,7 @@ export default function App() {
       };
       const result = await InspectHTTP(req);
       setInspectResult(result);
-      if (result.Error) setInspectError(result.Error);
+      if (result.error) setInspectError(result.error);
     } catch (error) {
       setInspectError(errorMessage(error, 'Inspection failed'));
     } finally {
@@ -796,20 +797,20 @@ export default function App() {
   };
 
   const handleReplay = async (modifications: Partial<main.HTTPInspectorRequest>) => {
-    if (!inspectResult?.Request) return;
+    if (!inspectResult?.request) return;
     setInspectError('');
     setIsInspecting(true);
     try {
       const originalReq: main.HTTPInspectorRequest = {
-        url: inspectResult.Request.URL,
-        method: inspectResult.Request.Method,
-        headers: inspectResult.Request.Headers,
+        url: inspectResult.request.url,
+        method: inspectResult.request.method,
+        headers: inspectResult.request.headers,
         allowPrivate: inspectAllowPrivate,
         timeoutSeconds: inspectTimeout,
       };
       const result = await ReplayHTTPRequest(originalReq, modifications as main.HTTPInspectorRequest);
       setInspectResult(result);
-      if (result.Error) setInspectError(result.Error);
+      if (result.error) setInspectError(result.error);
     } catch (error) {
       setInspectError(errorMessage(error, 'Replay failed'));
     } finally {
