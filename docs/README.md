@@ -20,6 +20,7 @@ Codexa Scanner is a bounded, non-exploitative desktop assessment tool. Use it on
 - [Latest Threat & CVE Feed](cve-feed.md) — opt-in CISA KEV/NVD sync, SQLite caching, offline fallback, and scanned-asset matching.
 - [Demo Scan: atuthin.com](demo-atuthin-scan.md) — owner-authorized headless CLI demo scan (2026-12-17), Grade C, findings and method notes.
 - [Scheduled Re-scans & Alerts](scheduled-rescan.md) — interval re-audits while the app runs, worsening-only Telegram/Discord alerts, CLI `--notify-telegram`.
+- [History Database Encryption](history-encryption.md) — AES-256-GCM at rest for scan payloads, notes, and alert credentials; OS credential store / key file / `CODEXA_DB_KEY`.
 - [Engagement Workflows](engagement-workflows.md) — workspaces, Nmap/subdomain import, HTTP Inspector, replay, Playbook, command palette, rate controls, and analyst triage.
 - [Release & Installer Verification (v1.3.0)](release-verification.md) — CI release workflow, v1.3.0 `.deb`/`.exe`/`.dmg` assets, and clean-machine install/upgrade/uninstall checks.
 
