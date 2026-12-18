@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-18
 Repository: `hidecard/codexa-scanner`
-Current baseline: Codexa Scanner v1.3.0 (main CI-green, run #135 at `ac62abd` before the version bump).
+Current baseline: Codexa Scanner v1.4.0 (main CI-green, run #153 at `f17f608` before the version bump).
 Status rule: `[x]` verified complete; `[ ]` not complete; `[~]` partial/in progress; `[=]` already exists and should not be reimplemented; `[-]` intentionally deferred/not required for the current release scope.
 
 ## Review policy
@@ -277,6 +277,8 @@ For each item, first check the current code and tests, decide whether the work i
 | 2026-12-17 | Tailwind v4 migration | Completed. | @tailwindcss/vite CSS-first, tailwind/postcss config deleted, v3-compat layers (cascade, font, line-height, border); screenshot diff ≤1.1% (oklch rounding), tests 23/23, PR #14 closed. CI security job pins npm 11.21.3 (npm 10.9 EMISSINGSIGNATUREKEY false failure). CI #135 SUCCESS (attempt 2). Version bumped 1.2.1→1.3.0. | Tag v1.3.0 release; verify assets. |
 | 2026-12-17 | Demo-scan false-positive fixes | Completed. | Fixed 3 false positives from the published atuthin.com demo scan (docs/demo-atuthin-scan.md kept as historical record): generic OAuth `state`/`scope` now require nearby OAuth context and dedupe to one finding per parameter (distinctive params unchanged; real OAuth URL still fires, regression-tested); third-party-scripts finding only fires when a script origin actually differs from the page host; Svelte fingerprint requires runtime markers (`__sveltekit`, `data-sveltekit`, `svelte/internal`) instead of the bare word, and React detection gained bundled-app markers (`data-reactroot`, `__reactFiber`, `__reactProps`). New `false_positive_test.go` regression tests; `go test ./...` + `go vet` pass. | Push via GitHub web UI; re-run demo scan on a real network to confirm finding-count drop. |
 | 2026-12-18 | History database encryption | Completed. | AES-256-GCM at rest (`enc:v1:`) for scan payloads, finding notes/tags, app_settings secrets, schedule targets/webhooks, workspace branding, workspace descriptions; key via OS credential store (zalando/go-keyring, no CGO) → 0600 key file fallback → `CODEXA_DB_KEY` env override; transactional legacy migration + VACUUM + `secure_delete`; missing-key refusal instead of orphaning data; Schedules tab shows encryption status EN/MY. Go tests incl. raw-DB marker scan, wrong-key no-leak, keyfile/env paths; frontend 131/131, typecheck, build; Windows/macOS/Linux cross-compile. | Real-device keychain prompt check on macOS/Windows; consider passphrase mode later. |
+| 2026-12-18 | tsc clean + coverage + AtuThin links | Completed. | tsc 73→0 + CI typecheck gate, latent Inspector undefined-field bug fixed; frontend coverage 49.7%→91.4% lines, tests 130; playbook/drawer AtuThin lesson links (41 findings → 22 verified URLs). CI #148 SUCCESS. | — |
+| 2026-12-18 | SQLite encryption at rest | Completed. | AES-256-GCM history/settings/secrets, OS keyring (zalando/go-keyring) + keyfile fallback, migration + VACUUM/secure_delete, raw-DB marker tests; Windows test fix. CI #153 SUCCESS (attempt 2). Version bumped 1.3.0→1.4.0. | Tag v1.4.0 release; verify assets; real keychain prompt test on owner machine. |
 
 ## Phase 18 — Security Assessment & Recon Features (High; v1.2.0/v2.0)
 
