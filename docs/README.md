@@ -22,7 +22,7 @@ Codexa Scanner is a bounded, non-exploitative desktop assessment tool. Use it on
 - [Scheduled Re-scans & Alerts](scheduled-rescan.md) — interval re-audits while the app runs, worsening-only Telegram/Discord alerts, CLI `--notify-telegram`.
 - [History Database Encryption](history-encryption.md) — AES-256-GCM at rest for scan payloads, notes, and alert credentials; OS credential store / key file / `CODEXA_DB_KEY`.
 - [Engagement Workflows](engagement-workflows.md) — workspaces, Nmap/subdomain import, HTTP Inspector, replay, Playbook, command palette, rate controls, and analyst triage.
-- [Release & Installer Verification (v1.3.0)](release-verification.md) — CI release workflow, v1.3.0 `.deb`/`.exe`/`.dmg` assets, and clean-machine install/upgrade/uninstall checks.
+- [Release & Installer Verification (v1.4.0)](release-verification.md) — CI release workflow, v1.4.0 `.deb`/`.exe`/`.dmg` assets, and clean-machine install/upgrade/uninstall checks.
 
 The feature guides cover the Dashboard, network modules, Web Audit, CVE feed, engagement workflows, reports, privacy, limits, and release verification. Each page documents what the module does, what it does not do, and how to interpret its output.
 
