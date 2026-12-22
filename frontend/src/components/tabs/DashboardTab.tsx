@@ -2,6 +2,7 @@ import React from 'react';
 import { StartPortScan, AnalyzeBulkURLs, ExportJSON, ExportPDF, DiffLatestPortScans, DiffLatestWebAuditScans } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { ActiveTab } from '../../lib/nav';
+import { EmptyState, Spinner } from '../ui';
 
 export interface DashboardTabProps {
   findings: main.PortFinding[];
@@ -127,7 +128,7 @@ export function DashboardTab({ findings, activeTab, errorMessage, historyEntries
 
           const Stat = ({ label, value, note }: { label: string; value: string | number; note?: string }) => (
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-              <div className="text-[11px] uppercase tracking-wide text-slate-500">{label}</div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{label}</div>
               <div className="mt-1 text-2xl font-bold text-slate-100">{value}</div>
               {note ? <div className="mt-1 text-xs text-slate-400">{note}</div> : null}
             </div>
@@ -175,7 +176,7 @@ return (
                       <h3 className="text-sm font-bold">Recent scans &amp; report links</h3>
                       <div className="flex flex-wrap gap-2">
                         <input aria-label="Re-scan target" value={historyTarget} onChange={(e) => setHistoryTarget(e.target.value)} placeholder="Target to re-scan" className="min-h-10 min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs" />
-                        <button type="button" onClick={() => void handleRescanAndCompare()} disabled={isHistoryBusy || !historyTarget.trim()} className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40">{isHistoryBusy ? 'Re-scanning…' : 'Re-scan & Compare'}</button>
+                        <button type="button" onClick={() => void handleRescanAndCompare()} disabled={isHistoryBusy || !historyTarget.trim()} className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40">{isHistoryBusy ? <Spinner label="Re-scanning…" /> : 'Re-scan & Compare'}</button>
                       </div>
                       {recent.length ? recent.map((entry) => (
                         <div key={entry.id} className="flex flex-col gap-2 rounded-lg bg-slate-950 p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -185,7 +186,7 @@ return (
                           </div>
                           <button onClick={() => void ExportJSON(`scan_${entry.scanType}_${entry.id}.json`, entry.result)} className="shrink-0 rounded border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-300 hover:bg-slate-800">Export</button>
                         </div>
-                      )) : <p className="text-xs text-slate-500">No recent scan records.</p>}
+                      )) : <EmptyState icon="activity" title="No recent scan records." hint="Run a port scan or Web Audit — results are saved to local history automatically." />}
                       {portDiff && (portDiff.newPorts.length || portDiff.removedPorts.length) ? (
                         <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">
                           <div className="font-semibold text-slate-300">Latest port diff · {portDiff.target}</div>

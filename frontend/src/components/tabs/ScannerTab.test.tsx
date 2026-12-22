@@ -120,7 +120,7 @@ describe('ScannerTab port scan form', () => {
 
   it('shows empty states for idle and probing scans', () => {
     const { rerender } = render(<ScannerTab {...makeProps()} />);
-    expect(screen.getByText('No open ports displayed yet.')).toBeInTheDocument();
+    expect(screen.getByText('No open ports displayed yet. Confirm scope, then start a scan.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument();
     rerender(<ScannerTab {...makeProps({ isScanning: true })} />);
     expect(screen.getByText('Probing ports...')).toBeInTheDocument();

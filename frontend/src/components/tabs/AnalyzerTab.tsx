@@ -1,4 +1,5 @@
 import React from 'react';
+import { Spinner } from '../ui';
 import { ExportJSON, ExportText, ExportPDF } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { verificationCommands } from '../../lib/verification';
@@ -170,7 +171,7 @@ export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditH
                 disabled={isAnalyzing}
                 className="flex-1 min-w-[180px] bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white font-semibold py-2 rounded-lg text-xs transition"
               >
-                {isAnalyzing ? 'Analyzing Targets...' : 'Analyze All Targets'}
+                {isAnalyzing ? <Spinner label="Analyzing Targets..." /> : 'Analyze All Targets'}
               </button>
 
               {httpResults.length > 0 && (

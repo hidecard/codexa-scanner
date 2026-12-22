@@ -2,6 +2,7 @@ import React from 'react';
 import { GetWorkspaceScans } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { ActiveTab } from '../../lib/nav';
+import { EmptyState } from '../ui';
 
 export interface WorkspacesTabProps {
   activeTab: ActiveTab;
@@ -51,7 +52,7 @@ export function WorkspacesTab({ activeTab, formatHistoryResult, handleAssignHist
             {workspaceError && <p className="text-rose-400 text-xs">{workspaceError}</p>}
             
             {workspaces.length === 0 ? (
-              <p className="text-slate-500 text-sm">No workspaces yet. Create one above.</p>
+              <EmptyState icon="workspaces" title="No workspaces yet. Create one above." hint="Workspaces group scans, schedules and reports per client or project." />
             ) : (
               <div className="space-y-2">
                 {workspaces.map((ws) => (

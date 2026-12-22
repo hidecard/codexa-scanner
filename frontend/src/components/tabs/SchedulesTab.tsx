@@ -5,6 +5,7 @@ import {
   SendTelegramTest, SendDiscordTest, GetEncryptionStatus,
 } from '../../../wailsjs/go/main/App';
 import { ActiveTab } from '../../lib/nav';
+import { EmptyState, Icon, Spinner } from '../ui';
 
 export interface ScheduledScan {
   id: number; workspaceId: number; name: string; enabled: boolean;
@@ -60,6 +61,7 @@ export function SchedulesTab({ activeTab, workspaces }: { activeTab: ActiveTab; 
   const [tgConfigured, setTgConfigured] = useState(false);
   const [dcConfigured, setDcConfigured] = useState(false);
   const [encStatus, setEncStatus] = useState<{ enabled: boolean; keySource: string } | null>(null);
+  const [runningId, setRunningId] = useState<number | null>(null);
 
   const refresh = useCallback(async (ws: number) => {
     if (!ws) { setSchedules([]); return; }
@@ -139,11 +141,11 @@ export function SchedulesTab({ activeTab, workspaces }: { activeTab: ActiveTab; 
           </select>
           <button onClick={create} disabled={!workspaceId || !name.trim() || !target.trim()} className={btnCls}>{t.create}</button>
         </div>
-        {error && <p className="text-rose-400 text-xs">{error}</p>}
-        {notice && <p className="text-emerald-400 text-xs">{notice}</p>}
+        {error && <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-800/70 bg-rose-950/50 px-3 py-2.5 text-[13px] text-rose-200"><Icon name="alert" size={15} className="mt-0.5 shrink-0" />{error}</p>}
+        {notice && <p role="status" className="flex items-start gap-2 rounded-xl border border-emerald-800/70 bg-emerald-950/50 px-3 py-2.5 text-[13px] text-emerald-200"><Icon name="check" size={15} className="mt-0.5 shrink-0" />{notice}</p>}
 
         {schedules.length === 0 ? (
-          <p className="text-slate-500 text-sm">{t.empty}</p>
+          <EmptyState icon="schedules" title={t.empty} hint={lang === 'my' ? 'Target နဲ့ interval ရွေးပြီး အပေါ်မှာ schedule ဖန်တီးပါ။' : 'Pick a target and interval above — alerts fire only when results worsen.'} />
         ) : (
           <div className="space-y-2">
             {schedules.map((s) => (
@@ -162,9 +164,9 @@ export function SchedulesTab({ activeTab, workspaces }: { activeTab: ActiveTab; 
                   <label className="flex items-center gap-1 text-slate-300">
                     <input type="checkbox" checked={s.enabled} onChange={() => void toggle(s)} /> {t.enabled}
                   </label>
-                  <button className="rounded bg-slate-800 px-3 py-1.5 text-slate-200 hover:bg-slate-700"
-                    onClick={async () => { try { const r: any = await RunScheduledScan(s.id); setNotice(r?.alertFired ? 'Alert sent.' : 'Run complete — no alert (unchanged or baseline).'); await refresh(workspaceId); } catch (e: any) { setError(String(e?.message || e)); } }}>
-                    {t.runNow}
+                  <button className="rounded-lg bg-slate-800 px-3 py-1.5 text-slate-200 hover:bg-slate-700 disabled:opacity-50" disabled={runningId === s.id}
+                    onClick={async () => { setRunningId(s.id); setError(''); setNotice(''); try { const r: any = await RunScheduledScan(s.id); setNotice(r?.alertFired ? 'Alert sent.' : 'Run complete — no alert (unchanged or baseline).'); await refresh(workspaceId); } catch (e: any) { setError(String(e?.message || e)); } finally { setRunningId(null); } }}>
+                    {runningId === s.id ? <Spinner label={t.runNow} /> : t.runNow}
                   </button>
                   <button className="rounded bg-rose-900 px-3 py-1.5 text-rose-200 hover:bg-rose-800"
                     onClick={async () => { await DeleteScheduledScan(s.id); await refresh(workspaceId); }}>

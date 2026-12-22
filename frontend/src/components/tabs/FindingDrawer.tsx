@@ -2,6 +2,7 @@ import React from 'react';
 import { main } from '../../../wailsjs/go/models';
 import { GuideLang } from '../../lib/nav';
 import { LessonLink } from '../LessonLink';
+import { Icon } from '../ui';
 
 export interface FindingDrawerProps {
   detectedTechStack: string;
@@ -34,8 +35,8 @@ export function FindingDrawer({ detectedTechStack, findingDrawerHistoryId, findi
         const stacks: string[] = (remediationKB?.stacks && remediationKB.stacks.length) ? remediationKB.stacks : ['Next.js','Laravel','Express','Nginx','Apache','Supabase'];
         const stackFix = g?.stacks?.[playbookStack] || g?.stacks?.[detectedTechStack] || null;
         return (
-          <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={()=>setFindingDrawerId(null)}>
-            <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-slate-700 bg-slate-900 p-4 sm:p-5" onClick={(e)=>e.stopPropagation()}>
+          <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm" onClick={()=>setFindingDrawerId(null)}>
+            <div role="dialog" aria-label="Finding details" className="cx-fade-in h-full w-full max-w-2xl overflow-y-auto border-l border-slate-700 bg-slate-900 p-4 sm:p-6" onClick={(e)=>e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="font-mono text-[11px] text-emerald-400">{findingDrawerId}</div>
@@ -44,7 +45,7 @@ export function FindingDrawer({ detectedTechStack, findingDrawerHistoryId, findi
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={()=>setPlaybookLang('en')} className={`rounded px-2 py-1 text-xs ${playbookLang==='en'?'bg-emerald-600':'bg-slate-800'}`}>EN</button>
                   <button type="button" onClick={()=>setPlaybookLang('my')} className={`rounded px-2 py-1 text-xs ${playbookLang==='my'?'bg-emerald-600':'bg-slate-800'}`}>မြန်မာ</button>
-                  <button type="button" onClick={()=>setFindingDrawerId(null)} className="rounded border border-slate-700 px-2 py-1 text-xs">Close</button>
+                  <button type="button" onClick={()=>setFindingDrawerId(null)} className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs hover:border-rose-700/60 hover:text-rose-200"><Icon name="x" size={13} />Close</button>
                 </div>
               </div>
               <LessonLink findingId={findingDrawerId} lang={playbookLang} className="mt-3 block text-left text-sm text-sky-400 hover:text-sky-300 hover:underline" />

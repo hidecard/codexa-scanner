@@ -1,4 +1,5 @@
 import React from 'react';
+import { Spinner } from '../ui';
 import { ExportJSON, ExportPortsCSV } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { ActiveTab } from '../../lib/nav';
@@ -218,7 +219,7 @@ export function ScannerTab({ activeTab, cidrEndPort, cidrError, cidrJitterMs, ci
                   {findings.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-8 text-center text-slate-500 font-sans">
-                        {isScanning ? 'Probing ports...' : 'No open ports displayed yet.'}
+                        {isScanning ? <Spinner label="Probing ports..." /> : 'No open ports displayed yet. Confirm scope, then start a scan.'}
                       </td>
                     </tr>
                   ) : (
@@ -414,7 +415,7 @@ export function ScannerTab({ activeTab, cidrEndPort, cidrError, cidrJitterMs, ci
                       {(cidrResults.hosts ?? []).length === 0 ? (
                         <tr>
                           <td colSpan={4} className="py-8 text-center text-slate-500 font-sans">
-                            {isCIDRScanning ? 'Sweeping subnet...' : 'No live hosts found.'}
+                            {isCIDRScanning ? <Spinner label="Sweeping subnet..." /> : 'No live hosts found.'}
                           </td>
                         </tr>
                       ) : (

@@ -2,6 +2,7 @@ import React from 'react';
 import { ExportJSON, ExportPDF } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { ActiveTab } from '../../lib/nav';
+import { EmptyState, SkeletonRows, Spinner } from '../ui';
 
 export interface HistoryTabProps {
   activeTab: ActiveTab;
@@ -51,7 +52,7 @@ export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryRes
               </select>
               <input value={historyTarget} onChange={(e) => setHistoryTarget(e.target.value)} placeholder="Target for port diff" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => void refreshHistory()} disabled={isHistoryBusy} className="min-h-11 flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold transition hover:bg-emerald-500 disabled:bg-slate-700">{isHistoryBusy ? 'Loadingâ€¦' : 'Refresh / Search'}</button>
+                <button onClick={() => void refreshHistory()} disabled={isHistoryBusy} className="min-h-11 flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold transition hover:bg-emerald-500 disabled:bg-slate-700">{isHistoryBusy ? <Spinner label="Loading…" /> : 'Refresh / Search'}</button>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -87,8 +88,8 @@ export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryRes
             </div>
           )}
           <div className="space-y-2">
-            {!isHistoryBusy && historyEntries.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/60 p-6 text-center text-xs text-slate-400">No history records match the current search/filter. Run scans or clear filters to see stored results.</div>
+            {isHistoryBusy && historyEntries.length === 0 ? <SkeletonRows rows={4} /> : !isHistoryBusy && historyEntries.length === 0 ? (
+              <EmptyState icon="history" title="No history records match the current search/filter." hint="Run a port scan or Web Audit, or clear the search and filters to see stored results." />
             ) : historyEntries.map((entry) => (
               <details key={entry.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
                 <summary className="cursor-pointer break-all text-xs leading-relaxed">
