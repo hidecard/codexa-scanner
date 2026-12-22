@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   StartPortScan,
   StopPortScan,
@@ -52,7 +52,7 @@ import {
 import { EventsOn, EventsOff, BrowserOpenURL } from '../wailsjs/runtime/runtime';
 import { main } from '../wailsjs/go/models';
 import { AssetTreeNode, assetTreeToSVG, buildAssetTree, filterAssetTree } from './assetTree';
-import { ActiveTab, GuideLang, NavGroup, NAV_GROUPS, GROUP_ORDER } from './lib/nav';
+import { ActiveTab, GuideLang, NAV_GROUPS, GROUP_ORDER } from './lib/nav';
 import { errorMessage, loadRuleFile, parseCustomHeaders } from './lib/helpers';
 import { CIDRSweepResult } from './lib/cidr';
 import { DashboardTab } from './components/tabs/DashboardTab';
@@ -74,21 +74,11 @@ import { ImportTab } from './components/tabs/ImportTab';
 import { InspectorTab } from './components/tabs/InspectorTab';
 import { AboutTab } from './components/tabs/AboutTab';
 import { CveFeedTab } from './components/tabs/CveFeedTab';
+import { Icon, Spinner } from './components/ui';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [expandedGroups, setExpandedGroups] = useState<Set<NavGroup>>(new Set());
-  const navRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(event.target as Node)) {
-        setExpandedGroups(new Set());
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // --- Port Scanner States ---
   const [target, setTarget] = useState('scanme.nmap.org');
@@ -1039,109 +1029,73 @@ ${rows || '<p>No results.</p>'}
     return lines.join('\n');
   };
 
+  const busy = isScanning || isAnalyzing || isReconBusy || isHistoryBusy;
+  const activeGroup = GROUP_ORDER.find((g) => NAV_GROUPS[g].tabs.some((t) => t.id === activeTab));
+  const activeLabel = activeGroup ? NAV_GROUPS[activeGroup].tabs.find((t) => t.id === activeTab)?.label : '';
+  const goTab = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    if (tab === 'history' || tab === 'assetTree') void refreshHistory();
+    if (tab === 'workspaces' || tab === 'schedules') void loadWorkspaces();
+  };
+
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-950 text-slate-100 px-3 py-4 font-sans sm:px-5 sm:py-6 lg:px-8 app-shell">
-      {/* Top Navbar */}
-      <header className="mb-5 flex w-full min-w-0 max-w-full flex-col gap-4 border-b border-slate-800 pb-4 sm:mb-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src="/logo.svg" alt="" className="h-10 w-10 shrink-0 rounded-xl ring-1 ring-emerald-500/30 shadow-xs shadow-emerald-950/40" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold tracking-[0.14em] text-emerald-400 sm:text-lg">CODEXA SCANNER</h1>
-              <span className={`h-2.5 w-2.5 rounded-full ${isScanning || isAnalyzing || isReconBusy || isHistoryBusy ? 'bg-amber-400 animate-ping' : 'bg-emerald-500'}`} title={isScanning || isAnalyzing || isReconBusy || isHistoryBusy ? 'Busy' : 'Ready'} />
-            </div>
-            <p className="text-[11px] leading-relaxed text-slate-500 sm:text-xs sm:leading-4">Authorized Network &amp; Web Security Assessment</p>
+    <div className="app-shell min-h-screen w-full max-w-full overflow-x-clip font-sans lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+      {/* Sidebar (desktop) / top bar + scrollable nav (phone) */}
+      <header className="cx-sidebar border-b border-slate-800 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex items-center gap-3 px-4 pt-4 pb-3 sm:px-5 lg:px-5 lg:pt-6">
+          <img src="/logo.svg" alt="" className="h-11 w-11 shrink-0 rounded-2xl ring-1 ring-emerald-500/40 shadow-lg shadow-emerald-950/50" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[15px] font-extrabold tracking-[0.14em] text-emerald-400">CODEXA SCANNER</h1>
+            <p className="text-[10.5px] leading-snug text-slate-400">Authorized Network &amp; Web Security Assessment</p>
           </div>
+          <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold lg:hidden ${busy ? 'border-amber-700/60 bg-amber-950/60 text-amber-300' : 'border-emerald-800/60 bg-emerald-950/60 text-emerald-300'}`} title={busy ? 'Busy' : 'Ready'}>
+            {busy ? <Spinner size={11} /> : <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+            {busy ? 'Working' : 'Ready'}
+          </span>
         </div>
-
-        <nav ref={navRef} aria-label="Scanner modules" className="flex w-full min-w-0 max-w-full flex-wrap gap-2 lg:w-auto lg:max-w-[72%]">
-          {GROUP_ORDER.map((group) => {
-            const groupData = NAV_GROUPS[group];
-            const isExpanded = expandedGroups.has(group);
-            const isGroupActive = groupData.tabs.some((t) => t.id === activeTab);
-            const isSingleTab = groupData.tabs.length === 1;
-
-            if (isSingleTab) {
-              const tab = groupData.tabs[0];
-              return (
-                <button
-                  key={group}
-                  type="button"
-                  onClick={() => { setActiveTab(tab.id); if (tab.id === 'history' || tab.id === 'assetTree') void refreshHistory(); if (tab.id === 'workspaces' || tab.id === 'schedules') void loadWorkspaces(); }}
-                  aria-pressed={activeTab === tab.id}
-                  className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                    activeTab === tab.id ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
+        <nav aria-label="Scanner modules" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:px-3 lg:pb-4">
+          {GROUP_ORDER.map((group) => (
+            <div key={group} className="flex shrink-0 items-center gap-1 lg:mb-1 lg:flex-col lg:items-stretch lg:gap-0.5">
+              <div className="hidden px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 lg:block">{NAV_GROUPS[group].label}</div>
+              {NAV_GROUPS[group].tabs.map((tab) => (
+                <button key={tab.id} type="button" onClick={() => goTab(tab.id)} aria-pressed={activeTab === tab.id}
+                  className={`cx-nav-item flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-[7px] text-left text-[13px] font-medium ${activeTab === tab.id ? 'text-emerald-200' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'}`}>
+                  <Icon name={tab.id} size={16} className={activeTab === tab.id ? 'text-emerald-300' : 'text-slate-500'} />
                   {tab.label}
                 </button>
-              );
-            }
-
-            return (
-              <div key={group} className="relative flex shrink-0 items-center">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setExpandedGroups((prev) => {
-                      const next = new Set(prev);
-                      // Close all other groups, toggle this one
-                      if (next.has(group)) {
-                        next.delete(group);
-                      } else {
-                        next.clear();
-                        next.add(group);
-                      }
-                      return next;
-                    });
-                  }}
-                  aria-expanded={isExpanded}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                    isGroupActive ? 'bg-emerald-600 text-white shadow-xs shadow-emerald-950/60' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  {groupData.label}
-                  <span className={`text-[10px] transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▼</span>
-                </button>
-                {isExpanded && (
-                  <div className="absolute top-full left-0 mt-1 z-10 flex flex-col gap-1 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-lg min-w-[140px]">
-                    {groupData.tabs.map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveTab(tab.id);
-                          if (tab.id === 'assetTree') void refreshHistory();
-                          setExpandedGroups((prev) => {
-                            const next = new Set(prev);
-                            next.delete(group);
-                            return next;
-                          });
-                          if (tab.id === 'history') void refreshHistory();
-                          if (tab.id === 'workspaces' || tab.id === 'schedules') void loadWorkspaces();
-                        }}
-                        aria-pressed={activeTab === tab.id}
-                        className={`rounded px-2.5 py-1.5 text-[11px] font-medium transition-colors text-left ${
-                          activeTab === tab.id ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          <button type="button" onClick={() => setCommandPaletteOpen(true)} title="Command palette (Ctrl/Cmd+K)" className="shrink-0 rounded-lg border border-slate-700 px-3 py-2 text-[11px] font-semibold text-slate-300 hover:bg-slate-800">⌘K</button>
+              ))}
+            </div>
+          ))}
         </nav>
+        <div className="hidden px-4 pb-5 lg:block">
+          <button type="button" onClick={() => setCommandPaletteOpen(true)} title="Command palette (Ctrl/Cmd+K)"
+            className="flex w-full items-center gap-2.5 rounded-xl border border-slate-700/70 bg-slate-900/70 px-3 py-2.5 text-left text-[13px] text-slate-400 hover:border-emerald-700/60 hover:text-slate-200">
+            <Icon name="command" size={15} /> Command palette
+            <span className="ml-auto flex gap-1"><span className="cx-kbd">Ctrl</span><span className="cx-kbd">K</span></span>
+          </button>
+          <p className="mt-4 text-center text-[11px] text-slate-500">Developed by{' '}
+            <button type="button" onClick={() => BrowserOpenURL('https://arkaryan.net/')} className="min-h-0 text-emerald-400 underline underline-offset-2 hover:text-emerald-300">H!D3-C4rD</button>
+          </p>
+        </div>
       </header>
-      <main className="mx-auto w-full min-w-0 max-w-screen-2xl">
+      <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-6 lg:px-8">
+        <div className="mx-auto mb-5 flex w-full max-w-screen-2xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{activeGroup ? NAV_GROUPS[activeGroup].label : ''}</div>
+            <div className="truncate text-xl font-bold tracking-tight text-slate-50" aria-hidden="true">{activeLabel}</div>
+          </div>
+          <span className={`hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${busy ? 'border-amber-700/60 bg-amber-950/60 text-amber-300' : 'border-emerald-800/60 bg-emerald-950/60 text-emerald-300'}`}>
+            {busy ? <Spinner size={11} /> : <span className="h-2 w-2 rounded-full bg-emerald-400" />}{busy ? 'Working' : 'Ready'}
+          </span>
+          <button type="button" onClick={() => setCommandPaletteOpen(true)} aria-label="Open command palette"
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-emerald-700/60 lg:hidden">
+            <Icon name="command" size={14} /> <span className="cx-kbd">Ctrl K</span>
+          </button>
+        </div>
+      <main key={activeTab} className="cx-fade-in mx-auto w-full min-w-0 max-w-screen-2xl">
       {reconError && (
-        <div role="alert" className="mb-4 rounded-lg border border-rose-800 bg-rose-950/50 px-3 py-2 text-xs text-rose-300">
-          {reconError}
+        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-800/70 bg-rose-950/50 px-3.5 py-3 text-[13px] text-rose-200">
+          <Icon name="alert" size={16} className="mt-0.5 text-rose-300" /><span>{reconError}</span>
         </div>
       )}
 
@@ -1166,12 +1120,13 @@ ${rows || '<p>No results.</p>'}
       <CveFeedTab activeTab={activeTab} cveFeedError={cveFeedError} cveFeedFilter={cveFeedFilter} cveFeedLastSynced={cveFeedLastSynced} cveFeedSearch={cveFeedSearch} cveFeedStatus={cveFeedStatus} cveFeedSummary={cveFeedSummary} isCVEFeedLoading={isCVEFeedLoading} loadCVEFeed={loadCVEFeed} setCVEFeedFilter={setCVEFeedFilter} setCVEFeedSearch={setCVEFeedSearch} syncCVEFeed={syncCVEFeed} />
 
       </main>
-      <footer className="mt-8 border-t border-slate-800 pt-3 text-center text-[11px] tracking-wide text-slate-500">
+      <footer className="mx-auto mt-8 w-full max-w-screen-2xl border-t border-slate-800 pt-3 text-center text-[11px] tracking-wide text-slate-500 lg:hidden">
         Developed by{' '}
-        <button type="button" onClick={() => BrowserOpenURL('https://arkaryan.net/')} className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+        <button type="button" aria-label="Developer site" onClick={() => BrowserOpenURL('https://arkaryan.net/')} className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
           H!D3-C4rD
         </button>
       </footer>
+      </div>
     </div>
   );
 }

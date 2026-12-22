@@ -72,8 +72,7 @@ beforeEach(() => {
   (Api.GetAlertSettings as any).mockResolvedValue({ telegramConfigured: false, telegramChatId: '', discordConfigured: false });
 });
 
-function openTab(group: RegExp, label: string) {
-  fireEvent.click(screen.getByRole('button', { name: group }));
+function openTab(_group: RegExp, label: string) {
   const nav = screen.getByRole('navigation', { name: /scanner modules/i });
   fireEvent.click(within(nav).getByText(label, { exact: true }));
 }
@@ -465,17 +464,13 @@ describe('App history, workspaces and asset tree flows', () => {
 });
 
 describe('App shell', () => {
-  it('closes nav dropdowns on outside click and opens the developer link', async () => {
+  it('shows grouped sidebar nav and opens the developer link', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /network intelligence/i }));
     const nav = screen.getByRole('navigation', { name: /scanner modules/i });
+    expect(within(nav).getByText('Network Intelligence')).toBeInTheDocument();
     expect(within(nav).getByText('Subdomains', { exact: true })).toBeInTheDocument();
-    fireEvent.mouseDown(document.body);
-    await waitFor(() => expect(within(nav).queryByText('Subdomains', { exact: true })).not.toBeInTheDocument());
-    // Toggling the same group twice closes it too.
-    fireEvent.click(screen.getByRole('button', { name: /network intelligence/i }));
-    fireEvent.click(screen.getByRole('button', { name: /network intelligence/i }));
-    expect(within(nav).queryByText('Subdomains', { exact: true })).not.toBeInTheDocument();
+    fireEvent.click(within(nav).getByText('Subdomains', { exact: true }));
+    expect(screen.getByRole('button', { name: /^subdomains$/i })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'H!D3-C4rD' }));
     expect(Runtime.BrowserOpenURL).toHaveBeenCalledWith('https://arkaryan.net/');

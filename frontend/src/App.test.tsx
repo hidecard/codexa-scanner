@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import * as AppApi from '../wailsjs/go/main/App';
 import App from './App';
 
@@ -88,7 +88,6 @@ describe('App Component - Critical Flows', () => {
   }) as never;
 
   const openHistoryTab = () => {
-    fireEvent.click(screen.getByRole('button', { name: /reports & history/i }));
     fireEvent.click(screen.getByText('History', { exact: true }));
   };
 
@@ -96,8 +95,6 @@ describe('App Component - Critical Flows', () => {
     it('should show history tab with search input', async () => {
       render(<App />);
       
-      const reportsDropdown = screen.getByRole('button', { name: /reports & history/i });
-      fireEvent.click(reportsDropdown);
       
       const historyTab = screen.getByText('History');
       fireEvent.click(historyTab);
@@ -113,8 +110,6 @@ describe('App Component - Critical Flows', () => {
     it('should filter history by scan type (select element)', async () => {
       render(<App />);
       
-      const reportsDropdown = screen.getByRole('button', { name: /reports & history/i });
-      fireEvent.click(reportsDropdown);
       
       const historyTab = screen.getByText('History');
       fireEvent.click(historyTab);
@@ -149,7 +144,6 @@ describe('App Component - Critical Flows', () => {
     it('should keep live scan disabled until the exact scope is confirmed and reset on target change', () => {
       render(<App />);
 
-      fireEvent.click(screen.getByRole('button', { name: /assessment/i }));
       fireEvent.click(screen.getByText('Ports', { exact: true }));
 
       const startButton = screen.getByRole('button', { name: /start live scan/i });
@@ -170,7 +164,6 @@ describe('App Component - Critical Flows', () => {
     it('should allow bounded Web Audit RPS and jitter values', () => {
       render(<App />);
 
-      fireEvent.click(screen.getByRole('button', { name: /web security/i }));
       fireEvent.click(screen.getByText('Web Audit', { exact: true }));
 
       const zeroInputs = screen.getAllByDisplayValue('0');
@@ -187,8 +180,6 @@ describe('App Component - Critical Flows', () => {
     it('should show workspaces tab', async () => {
       render(<App />);
       
-      const settingsDropdown = screen.getByRole('button', { name: /settings/i });
-      fireEvent.click(settingsDropdown);
       
       const workspacesTab = screen.getByText('Workspaces');
       fireEvent.click(workspacesTab);
@@ -209,7 +200,6 @@ describe('App Component - Critical Flows', () => {
       render(<App />);
       await waitFor(() => expect(AppApi.SearchScanHistory).toHaveBeenCalled());
 
-      fireEvent.click(screen.getByRole('button', { name: /reports & history/i }));
       fireEvent.click(screen.getByText('Asset Tree', { exact: true }));
       fireEvent.click(await screen.findByRole('button', { name: /expand all/i }));
       fireEvent.click(await screen.findByRole('button', { name: /csp missing/i }));
@@ -287,7 +277,6 @@ describe('App Component - Critical Flows', () => {
         .mockResolvedValue([{ id: 5, name: 'Client Corp', description: '', createdAt: '2026-12-17T00:00:00Z' }] as never);
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
       render(<App />);
-      fireEvent.click(screen.getByRole('button', { name: /settings/i }));
       fireEvent.click(screen.getByText('Workspaces', { exact: true }));
       fireEvent.change(screen.getByPlaceholderText(/workspace name/i), { target: { value: 'Client Corp' } });
       fireEvent.click(screen.getByRole('button', { name: /create workspace/i }));
@@ -320,25 +309,16 @@ describe('App Component - Critical Flows', () => {
   describe('Navigation Grouping', () => {
     it('should render all 6 navigation groups', async () => {
       render(<App />);
-      
-      // Use getByRole for buttons to be more specific
-      expect(screen.getByRole('button', { name: /dashboard/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /network intelligence/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /web security/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /assessment/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /reports & history/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /settings/i })).toBeInTheDocument();
+      const nav = screen.getByRole('navigation', { name: /scanner modules/i });
+      for (const label of ['Dashboard', 'Network Intelligence', 'Web Security', 'Assessment', 'Reports & History', 'Settings']) {
+        expect(within(nav).getAllByText(label).length).toBeGreaterThan(0);
+      }
     });
 
     it('should list every module exactly once across the 6 groups', () => {
       render(<App />);
-
-      const seen: string[] = ['Dashboard'];
-      for (const group of [/network intelligence/i, /web security/i, /assessment/i, /reports & history/i, /settings/i]) {
-        fireEvent.click(screen.getByRole('button', { name: group }));
-        const nav = screen.getByRole('navigation', { name: /scanner modules/i });
-        nav.querySelectorAll('div.absolute button').forEach((b) => seen.push(b.textContent || ''));
-      }
+      const nav = screen.getByRole('navigation', { name: /scanner modules/i });
+      const seen = [...nav.querySelectorAll('button')].map((b) => (b.textContent || '').trim());
       expect(seen).toHaveLength(17);
       expect(new Set(seen).size).toBe(17);
     });
@@ -346,7 +326,6 @@ describe('App Component - Critical Flows', () => {
     it('should open the Visual Attack Surface Asset Tree view', () => {
       render(<App />);
 
-      fireEvent.click(screen.getByRole('button', { name: /reports & history/i }));
       fireEvent.click(screen.getByText('Asset Tree', { exact: true }));
 
       expect(screen.getByRole('heading', { name: /visual attack surface/i })).toBeInTheDocument();

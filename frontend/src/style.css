@@ -221,3 +221,132 @@
     }
   }
 }
+
+/* ===== Codexa design system (UI/UX update 2026-12-22) =====
+   Unlayered rules below intentionally outrank single Tailwind utilities so
+   every tab inherits the same polish without rewriting each class list. */
+:root {
+  --cx-bg: #070b14;
+  --cx-panel: #0d1526;
+  --cx-panel-2: #111c33;
+  --cx-line: rgb(71 85 105 / 38%);
+  --cx-accent: #10b981;
+  --cx-accent-2: #34d399;
+  --cx-text: #e2e8f0;
+  --cx-muted: #94a3b8;
+}
+body {
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgb(16 185 129 / 13%), transparent 60%),
+    radial-gradient(700px 420px at -10% 0%, rgb(56 189 248 / 9%), transparent 55%),
+    var(--cx-bg);
+  color: var(--cx-text);
+}
+/* Visible, slim scrollbars (were hidden) */
+* { scrollbar-width: thin; scrollbar-color: rgb(51 65 85 / 90%) transparent; }
+*::-webkit-scrollbar { display: block; width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgb(51 65 85 / 90%); border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+.app-shell { color: var(--cx-text); }
+.app-shell main h2 { font-size: 1rem; letter-spacing: -0.01em; }
+.app-shell main h3 { font-size: 0.875rem; letter-spacing: -0.005em; }
+.app-shell label { color: #a8b6c8; }
+
+/* Cards: any slate-900 panel gets depth; slate-950 wells get inset feel */
+.app-shell [class~="bg-slate-900"] {
+  background: linear-gradient(180deg, var(--cx-panel-2), var(--cx-panel));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 32%), inset 0 1px 0 rgb(148 163 184 / 7%);
+}
+.app-shell [class~="bg-slate-950"] { background-color: rgb(5 9 18 / 72%); }
+.app-shell [class~="border-slate-800"] { border-color: var(--cx-line); }
+.app-shell [class~="rounded-xl"] { border-radius: 1rem; }
+
+/* Buttons */
+.app-shell button { transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .08s ease, box-shadow .16s ease; }
+.app-shell button:not(:disabled):active { transform: translateY(1px); }
+.app-shell button:disabled { cursor: not-allowed; }
+.app-shell button[class~="bg-emerald-600"] {
+  background: linear-gradient(180deg, #10b981, #059669);
+  box-shadow: 0 6px 18px rgb(16 185 129 / 28%), inset 0 1px 0 rgb(255 255 255 / 22%);
+  font-weight: 650;
+}
+.app-shell button[class~="bg-emerald-600"]:not(:disabled):hover { background: linear-gradient(180deg, #34d399, #10b981); }
+.app-shell button[class~="bg-rose-600"], .app-shell button[class~="bg-red-600"] {
+  background: linear-gradient(180deg, #f43f5e, #e11d48);
+  box-shadow: 0 6px 18px rgb(244 63 94 / 24%);
+}
+.app-shell button[class~="border-slate-700"]:not(:disabled):hover { border-color: rgb(52 211 153 / 55%); }
+
+/* Inputs / selects / textareas */
+.app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.app-shell select, .app-shell textarea {
+  background-color: rgb(5 9 18 / 78%);
+  border: 1px solid rgb(71 85 105 / 55%);
+  border-radius: 0.65rem;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.app-shell input:not([type="checkbox"]):not([type="radio"]):focus,
+.app-shell select:focus, .app-shell textarea:focus {
+  border-color: var(--cx-accent);
+  box-shadow: 0 0 0 3px rgb(16 185 129 / 22%);
+  outline: none;
+}
+.app-shell select { color-scheme: dark; min-height: 2.5rem; padding-inline: 0.6rem; }
+.app-shell input[type="checkbox"], .app-shell input[type="radio"] { accent-color: var(--cx-accent); width: 1rem; height: 1rem; }
+.app-shell input[type="file"] { color: var(--cx-muted); font-size: 0.75rem; }
+.app-shell input[type="file"]::file-selector-button {
+  margin-right: .6rem; border: 1px solid rgb(71 85 105 / 60%); border-radius: .5rem;
+  background: #16223c; color: var(--cx-text); padding: .35rem .7rem; cursor: pointer;
+}
+
+/* Tables */
+.app-shell table { border-collapse: separate; border-spacing: 0; }
+.app-shell thead th { color: #8fa3ba; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; }
+.app-shell tbody tr { transition: background-color .14s ease; }
+.app-shell tbody tr:hover { background-color: rgb(30 41 59 / 45%); }
+
+/* Sidebar / nav */
+.cx-sidebar { background: linear-gradient(180deg, rgb(13 21 38 / 92%), rgb(8 13 24 / 94%)); backdrop-filter: blur(10px); }
+.cx-nav-item { position: relative; }
+.cx-nav-item[aria-pressed="true"] {
+  background: linear-gradient(90deg, rgb(16 185 129 / 22%), rgb(16 185 129 / 8%));
+  color: #a7f3d0; box-shadow: inset 0 0 0 1px rgb(52 211 153 / 38%);
+}
+.cx-nav-item[aria-pressed="true"]::before {
+  content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px;
+  border-radius: 3px; background: var(--cx-accent-2);
+}
+.cx-kbd {
+  border: 1px solid rgb(71 85 105 / 70%); border-bottom-width: 2px; border-radius: .375rem;
+  padding: .05rem .35rem; font-size: .65rem; color: #cbd5e1; background: rgb(15 23 42 / 80%);
+}
+
+/* Empty / loading states */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: .45rem; text-align: center;
+  padding: 1.6rem 1rem; border: 1px dashed rgb(71 85 105 / 55%); border-radius: 1rem;
+  background: rgb(13 21 38 / 55%);
+}
+.empty-state-icon {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 9999px;
+  color: var(--cx-accent-2); background: rgb(16 185 129 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(52 211 153 / 30%);
+}
+.spinner { animation: cx-spin .8s linear infinite; }
+@keyframes cx-spin { to { transform: rotate(360deg); } }
+.skeleton {
+  background: linear-gradient(100deg, rgb(30 41 59 / 55%) 40%, rgb(51 65 85 / 75%) 50%, rgb(30 41 59 / 55%) 60%);
+  background-size: 200% 100%; animation: cx-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes cx-shimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+.cx-fade-in { animation: cx-fade .28s ease both; }
+@keyframes cx-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Drawer / palette / dialog surfaces */
+.app-shell [role="dialog"] { box-shadow: 0 24px 64px rgb(0 0 0 / 55%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .skeleton, .cx-fade-in { animation: none !important; }
+  .app-shell button { transition: none; }
+}
