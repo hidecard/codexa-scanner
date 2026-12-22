@@ -16,7 +16,7 @@ export function AboutTab({ activeTab }: AboutTabProps) {
               <div>
                 <h2 className="text-xl font-bold tracking-[0.14em] text-emerald-400">CODEXA SCANNER</h2>
                 <p className="text-sm text-slate-400">Authorized Network & Web Security Assessment</p>
-                <p className="text-xs text-slate-500 mt-1">Version 1.4.0</p>
+                <p className="text-xs text-slate-500 mt-1">Version 1.5.0</p>
               </div>
             </div>
             <hr className="border-slate-800" />
