@@ -1,8 +1,8 @@
 # Codexa Scanner — Product & Engineering Todo
 
-Last reviewed: 2026-12-18
+Last reviewed: 2026-12-22
 Repository: `hidecard/codexa-scanner`
-Current baseline: Codexa Scanner v1.4.0 (main CI-green, run #153 at `f17f608` before the version bump).
+Current baseline: Codexa Scanner v1.5.0 (main CI-green, run #162 at `4ddd6a0` before the version bump).
 Status rule: `[x]` verified complete; `[ ]` not complete; `[~]` partial/in progress; `[=]` already exists and should not be reimplemented; `[-]` intentionally deferred/not required for the current release scope.
 
 ## Review policy
@@ -279,6 +279,7 @@ For each item, first check the current code and tests, decide whether the work i
 | 2026-12-18 | History database encryption | Completed. | AES-256-GCM at rest (`enc:v1:`) for scan payloads, finding notes/tags, app_settings secrets, schedule targets/webhooks, workspace branding, workspace descriptions; key via OS credential store (zalando/go-keyring, no CGO) → 0600 key file fallback → `CODEXA_DB_KEY` env override; transactional legacy migration + VACUUM + `secure_delete`; missing-key refusal instead of orphaning data; Schedules tab shows encryption status EN/MY. Go tests incl. raw-DB marker scan, wrong-key no-leak, keyfile/env paths; frontend 131/131, typecheck, build; Windows/macOS/Linux cross-compile. | Real-device keychain prompt check on macOS/Windows; consider passphrase mode later. |
 | 2026-12-18 | tsc clean + coverage + AtuThin links | Completed. | tsc 73→0 + CI typecheck gate, latent Inspector undefined-field bug fixed; frontend coverage 49.7%→91.4% lines, tests 130; playbook/drawer AtuThin lesson links (41 findings → 22 verified URLs). CI #148 SUCCESS. | — |
 | 2026-12-18 | SQLite encryption at rest | Completed. | AES-256-GCM history/settings/secrets, OS keyring (zalando/go-keyring) + keyfile fallback, migration + VACUUM/secure_delete, raw-DB marker tests; Windows test fix. CI #153 SUCCESS (attempt 2). Version bumped 1.3.0→1.4.0. | Tag v1.4.0 release; verify assets; real keychain prompt test on owner machine. |
+| 2026-12-22 | UI/UX update | Completed. | Sidebar shell with grouped icon navigation (17 modules; scroll chips on narrow windows), design-system polish across all tabs (cards/buttons/inputs/focus rings/tables/scrollbars), loading spinners + History skeleton + double-submit protection, empty states with guidance, command palette/finding drawer polish, reduced-motion respect; behavior/features/Wails bindings unchanged, no emoji. Tests 135/135, typecheck 0, coverage 91.13% lines, before/after screenshots desktop 1440 + phone 390 overflow 0. CI #162 SUCCESS at `4ddd6a0`. Version bumped 1.4.0→1.5.0. | Tag v1.5.0 release; verify assets; real-device visual check on owner machine. |
 
 ## Phase 18 — Security Assessment & Recon Features (High; v1.2.0/v2.0)
 
