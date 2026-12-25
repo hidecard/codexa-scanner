@@ -38,9 +38,9 @@ export function DiffLatestWebAuditScans(arg1:string):Promise<main.WebAuditDiff>;
 
 export function EnumerateSubdomains(arg1:string,arg2:Array<string>,arg3:boolean):Promise<main.SubdomainResult>;
 
-export function ExportJSON(arg1:string,arg2:string):Promise<string>;
+export function ExportJSON(arg1:string,arg2:string,arg3?:number):Promise<string>;
 
-export function ExportPDF(arg1:string,arg2:string):Promise<string>;
+export function ExportPDF(arg1:string,arg2:string,arg3?:number):Promise<string>;
 
 export function ExportPortsCSV(arg1:Array<main.PortFinding>):Promise<string>;
 
@@ -123,3 +123,4 @@ export function GetEncryptionStatus():Promise<any>;
 export function SaveAlertSettings(arg1:any,arg2:any,arg3:any):Promise<any>;
 export function SendTelegramTest():Promise<any>;
 export function SendDiscordTest():Promise<any>;
+export function CheckForUpdates(arg1:boolean):Promise<any>;

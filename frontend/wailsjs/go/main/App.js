@@ -74,12 +74,12 @@ export function EnumerateSubdomains(arg1, arg2, arg3) {
   return window['go']['main']['App']['EnumerateSubdomains'](arg1, arg2, arg3);
 }
 
-export function ExportJSON(arg1, arg2) {
-  return window['go']['main']['App']['ExportJSON'](arg1, arg2);
+export function ExportJSON(arg1, arg2, arg3 = 0) {
+  return window['go']['main']['App']['ExportJSON'](arg1, arg2, arg3);
 }
 
-export function ExportPDF(arg1, arg2) {
-  return window['go']['main']['App']['ExportPDF'](arg1, arg2);
+export function ExportPDF(arg1, arg2, arg3 = 0) {
+  return window['go']['main']['App']['ExportPDF'](arg1, arg2, arg3);
 }
 
 export function ExportPortsCSV(arg1) {
@@ -264,4 +264,8 @@ export function SendTelegramTest() {
 
 export function SendDiscordTest() {
   return window['go']['main']['App']['SendDiscordTest']();
+}
+
+export function CheckForUpdates(arg1) {
+  return window['go']['main']['App']['CheckForUpdates'](arg1);
 }
