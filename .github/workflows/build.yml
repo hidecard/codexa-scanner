@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  APP_VERSION: '1.5.0'
+  APP_VERSION: '1.6.0'
   WAILS_VERSION: 'v2.17.2'
   GO_VERSION: '1.26.12'
 
