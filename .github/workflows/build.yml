@@ -153,18 +153,23 @@ jobs:
           if-no-files-found: error
 
   macos-dmg:
+    # TEMPORARILY DISABLED ENTIRELY (2026-12-25): macOS runners were
+    # cancelled repeatedly — amd64 twice (run #182 attempts 1+2), then
+    # arm64 twice (run #185 attempts 1+2) — blocking the v1.6.0 release.
+    # Smith chose to ship Windows+Linux only for v1.6.0; macOS DMGs
+    # (both archs) come back in a later release. To re-enable:
+    #   1. delete the `if: false` line below,
+    #   2. uncomment the amd64 matrix entry,
+    #   3. add macos-dmg back to the `needs:` of checksums and release.
+    # Checksums/SLSA/release already collect *.dmg generically and are
+    # glob-safe when no DMG is present.
+    if: false
     name: macOS DMG (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # TEMPORARILY DISABLED (2026-12-25): macOS amd64 runner was
-          # cancelled twice in a row (run #182 attempts 1+2), blocking the
-          # v1.6.0 release. Smith chose to ship without the Intel DMG for
-          # now. To re-enable: uncomment the three lines below — nothing
-          # else needs changing (checksums/SLSA/release collect *.dmg
-          # generically).
           # - arch: amd64
           #   runner: macos-15
           #   wails_platform: darwin/amd64
@@ -218,7 +223,9 @@ jobs:
   checksums:
     name: Generate SHA256 Checksums
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
-    needs: [linux-deb, windows-exe, macos-dmg]
+    # macos-dmg temporarily disabled (see that job) — re-add to needs
+    # when re-enabling it.
+    needs: [linux-deb, windows-exe]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -242,9 +249,15 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum * > SHA256SUMS.txt
+          # nullglob: *.dmg may match nothing while macos-dmg is
+          # temporarily disabled — an unmatched glob must not be passed
+          # literally to sha256sum.
+          shopt -s nullglob
+          files=( *.deb *.exe *.dmg )
+          test "${#files[@]}" -gt 0
+          sha256sum "${files[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          echo "hashes=$(sha256sum *.deb *.exe *.dmg | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "hashes=$(sha256sum "${files[@]}" | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
       - name: Sign SHA256SUMS (keyless OIDC)
@@ -277,7 +290,9 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
-    needs: [linux-deb, windows-exe, macos-dmg, checksums, security]
+    # macos-dmg temporarily disabled (see that job) — re-add to needs
+    # when re-enabling it.
+    needs: [linux-deb, windows-exe, checksums, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write
