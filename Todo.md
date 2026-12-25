@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-22
 Repository: `hidecard/codexa-scanner`
-Current baseline: Codexa Scanner v1.5.0 (main CI-green, run #162 at `4ddd6a0` before the version bump).
+Current baseline: Codexa Scanner v1.6.0 (auto-update check, pure-Go PDF export, scan presets, playbook 47 findings, dependency updates).
 Status rule: `[x]` verified complete; `[ ]` not complete; `[~]` partial/in progress; `[=]` already exists and should not be reimplemented; `[-]` intentionally deferred/not required for the current release scope.
 
 ## Review policy
@@ -326,3 +326,4 @@ For each item, first check the current code and tests, decide whether the work i
 **Deferred to v2.0:** P18.2, P18.4 (cron), P19.1–P19.2, P20.2, P20.3, P20.4, P21.1, P21.2 (signing), P21.3.
 
 ---
+| 2026-12-25 | v1.6.0 updates | Completed locally. | Dependabot applied (wails 2.17.4, @types/react 19.3.4, typescript 7.1.2, vite 8.4.5; coverage-v8 branch stale/superseded), auto-update check, pure-Go PDF export (fpdf removed), Quick/Full/Stealth presets, playbook 41→47 bilingual entries + verified AtuThin links. | Push + tag v1.6.0 release; verify assets; real-device check. |

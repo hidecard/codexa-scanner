@@ -4,7 +4,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
-	"github.com/go-pdf/fpdf"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"os"
 	"strconv"
@@ -542,8 +541,10 @@ func (a *App) ExportPortsCSV(findings []PortFinding) (string, error) {
 }
 
 // ExportPDF saves a branded PDF report (executive summary, findings, severity,
-// risk, recommendations, metadata, and optional supported historical comparison).
-// Optional workspaceID fetches custom branding for the report.
+// risk, recommendations, metadata, and optional supported historical comparison)
+// using the manual standard-library PDF writer in report_pdf.go. Optional
+// workspaceID fetches custom branding for the report. Non-Latin (e.g. Myanmar)
+// text cannot be rendered by the built-in PDF core fonts; see report_pdf.go.
 func (a *App) ExportPDF(defaultFilename string, jsonData string, workspaceID int64) (string, error) {
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:           "Save Scan Report (PDF)",
@@ -595,385 +596,6 @@ func (a *App) ExportText(defaultFilename string, content string, filterName stri
 	return path, nil
 }
 
-func writePDFReport(path string, env ScanReportEnvelope) error {
-	pdf := fpdf.New("P", "mm", "A4", "")
-	pdf.SetTitle(reportBrandName+" Report", false)
-	pdf.SetAuthor(reportBrandName, false)
-	pdf.SetMargins(14, 14, 14)
-	pdf.SetAutoPageBreak(true, 16)
-	pdf.AddPage()
-
-	left, _, right, _ := pdf.GetMargins()
-	pageW, _ := pdf.GetPageSize()
-	contentW := pageW - left - right
-
-	// Branded header band
-	pdf.SetFillColor(6, 78, 59) // emerald-900
-	pdf.Rect(0, 0, pageW, 28, "F")
-	pdf.SetXY(left, 8)
-	pdf.SetFont("Helvetica", "B", 18)
-	pdf.SetTextColor(236, 253, 245)
-	pdf.CellFormat(0, 8, reportBrandName, "", 1, "L", false, 0, "")
-	pdf.SetX(left)
-	pdf.SetFont("Helvetica", "", 9)
-	pdf.SetTextColor(167, 243, 208)
-	pdf.CellFormat(0, 5, reportDeveloper+"  -  Bounded passive security assessment report", "", 1, "L", false, 0, "")
-	pdf.SetTextColor(15, 23, 42)
-	pdf.SetY(34)
-
-	title := "Scan Report"
-	if env.Summary != nil && strings.TrimSpace(env.Summary.Title) != "" {
-		title = env.Summary.Title
-	}
-	pdf.SetFont("Helvetica", "B", 15)
-	pdf.MultiCell(contentW, 7, title, "", "L", false)
-	pdf.SetFont("Helvetica", "", 9)
-	pdf.SetTextColor(71, 85, 105)
-	pdf.MultiCell(contentW, 4.8, fmt.Sprintf("Generated: %s   -   Report type: %s   -   Schema: v%s", env.GeneratedAt, env.ReportType, env.ReportVersion), "", "L", false)
-	if t := strings.TrimSpace(env.Metadata.Target); t != "" {
-		pdf.MultiCell(contentW, 4.8, "Target: "+truncateForPDF(t, 140), "", "L", false)
-	}
-	if env.Metadata.RecordCount > 0 {
-		pdf.MultiCell(contentW, 4.8, fmt.Sprintf("Records: %d", env.Metadata.RecordCount), "", "L", false)
-	}
-	pdf.SetTextColor(15, 23, 42)
-	pdf.Ln(2)
-
-	// Executive summary card
-	overview := "Bounded assessment report. Review findings and redact remaining sensitive data before sharing."
-	if env.Summary != nil && strings.TrimSpace(env.Summary.Overview) != "" {
-		overview = env.Summary.Overview
-	}
-	pdfSectionTitle(pdf, contentW, "Executive Summary")
-	pdfCardStart(pdf, contentW)
-	pdf.SetFont("Helvetica", "", 10)
-	pdf.MultiCell(contentW-6, 5.2, overview, "", "L", false)
-	if env.Summary != nil {
-		pdf.Ln(1)
-		pdf.SetFont("Helvetica", "B", 9)
-		pdf.MultiCell(contentW-6, 5, fmt.Sprintf("Targets analyzed: %d    Errors: %d    Average risk: %d/100", env.Summary.Targets, env.Summary.Errors, env.Summary.AverageRiskScore), "", "L", false)
-	}
-	pdfCardEnd(pdf)
-	pdf.Ln(2)
-
-	// Branding section (if available)
-	if env.Branding != nil && (env.Branding.CompanyName != "" || env.Branding.AuditorName != "" || env.Branding.ClientName != "" || env.Branding.CustomFooter != "" || env.Branding.Disclaimer != "") {
-		pdfSectionTitle(pdf, contentW, "Report Branding")
-		pdfCardStart(pdf, contentW)
-		pdf.SetFont("Helvetica", "", 10)
-		if env.Branding.CompanyName != "" {
-			pdfKeyValue(pdf, contentW-6, "Company", env.Branding.CompanyName)
-		}
-		if env.Branding.AuditorName != "" {
-			pdfKeyValue(pdf, contentW-6, "Auditor", env.Branding.AuditorName)
-		}
-		if env.Branding.ClientName != "" {
-			pdfKeyValue(pdf, contentW-6, "Client", env.Branding.ClientName)
-		}
-		if env.Branding.ExecutiveSummaryTmpl != "" {
-			pdf.SetFont("Helvetica", "", 9.5)
-			pdf.MultiCell(contentW-6, 5, sanitizeForPDF(truncateForPDF("Executive Summary Template: "+env.Branding.ExecutiveSummaryTmpl, 400)), "", "L", false)
-		}
-		if env.Branding.CustomFooter != "" {
-			pdf.SetFont("Helvetica", "I", 9)
-			pdf.MultiCell(contentW-6, 5, sanitizeForPDF("Custom Footer: "+env.Branding.CustomFooter), "", "L", false)
-		}
-		if env.Branding.Disclaimer != "" {
-			pdf.SetFont("Helvetica", "I", 8)
-			pdf.SetTextColor(100, 116, 139)
-			pdf.MultiCell(contentW-6, 4.5, sanitizeForPDF("Disclaimer: "+env.Branding.Disclaimer), "", "L", false)
-			pdf.SetTextColor(15, 23, 42)
-		}
-		pdfCardEnd(pdf)
-		pdf.Ln(2)
-	}
-
-	// Severity breakdown
-	if env.Summary != nil && env.Summary.SeverityBreakdown != nil {
-		b := env.Summary.SeverityBreakdown
-		pdfSectionTitle(pdf, contentW, "Severity Breakdown")
-		cols := []struct {
-			label string
-			value int
-			fill  [3]int
-			text  [3]int
-		}{
-			{"Critical", b.Critical, [3]int{254, 226, 226}, [3]int{153, 27, 27}},
-			{"High", b.High, [3]int{255, 237, 213}, [3]int{154, 52, 18}},
-			{"Medium", b.Medium, [3]int{254, 249, 195}, [3]int{133, 77, 14}},
-			{"Low", b.Low, [3]int{219, 234, 254}, [3]int{30, 64, 175}},
-			{"Info", b.Info, [3]int{241, 245, 249}, [3]int{51, 65, 85}},
-		}
-		colW := (contentW - 8) / 5.0
-		x := left
-		y := pdf.GetY()
-		for i, c := range cols {
-			pdf.SetXY(x, y)
-			pdf.SetFillColor(c.fill[0], c.fill[1], c.fill[2])
-			pdf.SetDrawColor(226, 232, 240)
-			pdf.Rect(x, y, colW, 16, "FD")
-			pdf.SetXY(x, y+2.5)
-			pdf.SetFont("Helvetica", "B", 12)
-			pdf.SetTextColor(c.text[0], c.text[1], c.text[2])
-			pdf.CellFormat(colW, 6, fmt.Sprintf("%d", c.value), "", 0, "C", false, 0, "")
-			pdf.SetXY(x, y+9)
-			pdf.SetFont("Helvetica", "", 8)
-			pdf.CellFormat(colW, 4, c.label, "", 0, "C", false, 0, "")
-			x += colW + 2
-			if i == 4 {
-				_ = i
-			}
-		}
-		pdf.SetTextColor(15, 23, 42)
-		pdf.SetDrawColor(0, 0, 0)
-		pdf.SetY(y + 19)
-		pdf.SetFont("Helvetica", "", 9)
-		pdf.SetTextColor(71, 85, 105)
-		pdf.CellFormat(contentW, 5, fmt.Sprintf("Total findings: %d", b.Total), "", 1, "L", false, 0, "")
-		pdf.SetTextColor(15, 23, 42)
-		pdf.Ln(2)
-	}
-
-	// Key findings
-	if env.Summary != nil && len(env.Summary.TopFindings) > 0 {
-		pdfSectionTitle(pdf, contentW, "Key Findings")
-		pdfCardStart(pdf, contentW)
-		pdf.SetFont("Helvetica", "", 9.5)
-		for _, f := range env.Summary.TopFindings {
-			pdfBullet(pdf, contentW-6, sanitizeForPDF(truncateForPDF(f, 180)))
-		}
-		pdfCardEnd(pdf)
-		pdf.Ln(2)
-	}
-
-	// Recommendations
-	if env.Summary != nil && len(env.Summary.Recommendations) > 0 {
-		pdfSectionTitle(pdf, contentW, "Recommendations")
-		pdfCardStart(pdf, contentW)
-		pdf.SetFont("Helvetica", "", 9.5)
-		for _, r := range env.Summary.Recommendations {
-			pdfBullet(pdf, contentW-6, sanitizeForPDF(truncateForPDF(r, 220)))
-		}
-		pdfCardEnd(pdf)
-		pdf.Ln(2)
-	}
-
-	// Historical comparison
-	if env.Comparison != nil {
-		pdfSectionTitle(pdf, contentW, "Historical Comparison (Supported)")
-		pdfCardStart(pdf, contentW)
-		compBytes, err := json.MarshalIndent(env.Comparison, "", "  ")
-		if err == nil {
-			pdf.SetFont("Courier", "", 8)
-			for _, line := range splitPDFLines(string(compBytes), 4000) {
-				pdf.MultiCell(contentW-6, 4.2, sanitizeForPDF(truncateForPDF(line, 180)), "", "L", false)
-			}
-		} else {
-			pdf.SetFont("Helvetica", "", 9)
-			pdf.MultiCell(contentW-6, 5, "Comparison data available but could not be rendered.", "", "L", false)
-		}
-		pdfCardEnd(pdf)
-		pdf.Ln(2)
-	}
-
-	// Technical findings
-	if env.ReportType == "web-audit" {
-		writeWebAuditPDFDetails(pdf, env.Data)
-		pdf.Ln(1)
-	}
-
-	// Metadata & redaction
-	pdfSectionTitle(pdf, contentW, "Metadata & Redaction Policy")
-	pdfCardStart(pdf, contentW)
-	pdf.SetFont("Helvetica", "", 9)
-	pdfKeyValue(pdf, contentW-6, "Tool", env.Tool)
-	pdfKeyValue(pdf, contentW-6, "Report version", env.ReportVersion)
-	pdfKeyValue(pdf, contentW-6, "Report type", env.ReportType)
-	if strings.TrimSpace(env.Metadata.DefaultFilename) != "" {
-		pdfKeyValue(pdf, contentW-6, "Suggested file", env.Metadata.DefaultFilename)
-	}
-	pdfKeyValue(pdf, contentW-6, "Redaction applied", fmt.Sprintf("%v", env.Redaction.Applied))
-	if len(env.Redaction.Scope) > 0 {
-		pdf.MultiCell(contentW-6, 4.8, sanitizeForPDF("Scope: "+strings.Join(env.Redaction.Scope, "; ")), "", "L", false)
-	}
-	if env.Redaction.Note != "" {
-		pdf.MultiCell(contentW-6, 4.8, sanitizeForPDF("Note: "+env.Redaction.Note), "", "L", false)
-	}
-	pdfCardEnd(pdf)
-
-	pdf.Ln(3)
-	pdf.SetFont("Helvetica", "I", 8)
-	pdf.SetTextColor(100, 116, 139)
-	pdf.MultiCell(contentW, 4, sanitizeForPDF("Bounded passive observations. Grades and risk scores are heuristics, not CVSS and not proof of exploitability. Use only on explicitly authorized targets. Review and manually redact remaining sensitive data before sharing."), "", "L", false)
-
-	if err := pdf.Error(); err != nil {
-		return err
-	}
-	return pdf.OutputFileAndClose(path)
-}
-
-func pdfSectionTitle(pdf *fpdf.Fpdf, contentW float64, title string) {
-	pdf.SetFont("Helvetica", "B", 12)
-	pdf.SetTextColor(15, 23, 42)
-	pdf.CellFormat(0, 7, sanitizeForPDF(title), "", 1, "L", false, 0, "")
-	x := pdf.GetX()
-	y := pdf.GetY() - 0.5
-	pdf.SetDrawColor(16, 185, 129)
-	pdf.SetLineWidth(0.6)
-	pdf.Line(x, y, x+22, y)
-	pdf.SetLineWidth(0.2)
-	pdf.SetDrawColor(0, 0, 0)
-	pdf.Ln(1.5)
-}
-
-func pdfCardStart(pdf *fpdf.Fpdf, contentW float64) {
-	y := pdf.GetY()
-	pdf.SetFillColor(248, 250, 252)
-	pdf.SetDrawColor(226, 232, 240)
-	pdf.Rect(pdf.GetX(), y, contentW, 0.1, "")
-	pdf.SetXY(pdf.GetX()+3, y+2.5)
-}
-
-func pdfCardEnd(pdf *fpdf.Fpdf) {
-	// draw a light bottom spacer line by moving cursor; fpdf lacks easy dynamic card height, so add spacing
-	pdf.SetDrawColor(0, 0, 0)
-	pdf.Ln(2)
-}
-
-func pdfBullet(pdf *fpdf.Fpdf, w float64, text string) {
-	x := pdf.GetX()
-	pdf.CellFormat(4, 5, "-", "", 0, "L", false, 0, "")
-	pdf.MultiCell(w-4, 5, text, "", "L", false)
-	pdf.SetX(x)
-}
-
-func pdfKeyValue(pdf *fpdf.Fpdf, w float64, key, value string) {
-	if strings.TrimSpace(value) == "" {
-		return
-	}
-	x := pdf.GetX()
-	pdf.SetFont("Helvetica", "B", 9)
-	pdf.CellFormat(36, 5, key+":", "", 0, "L", false, 0, "")
-	pdf.SetFont("Helvetica", "", 9)
-	pdf.MultiCell(w-36, 5, sanitizeForPDF(truncateForPDF(value, 220)), "", "L", false)
-	pdf.SetX(x)
-}
-
-func writeWebAuditPDFDetails(pdf *fpdf.Fpdf, data any) {
-	results, ok := normalizeWebAuditResults(data)
-	if !ok || len(results) == 0 {
-		return
-	}
-	left, _, right, _ := pdf.GetMargins()
-	pageW, _ := pdf.GetPageSize()
-	contentW := pageW - left - right
-	pdfSectionTitle(pdf, contentW, "Technical Findings (Web Audit)")
-	maxTargets := 50
-	for i, r := range results {
-		if i >= maxTargets {
-			pdf.SetFont("Helvetica", "I", 9)
-			pdf.SetTextColor(71, 85, 105)
-			pdf.MultiCell(contentW, 5, sanitizeForPDF(fmt.Sprintf("... %d additional targets omitted from PDF detail (see JSON export for full data).", len(results)-maxTargets)), "", "L", false)
-			pdf.SetTextColor(15, 23, 42)
-			break
-		}
-		url := asString(r["url"])
-		if url == "" {
-			url = asString(r["finalUrl"])
-		}
-		if url == "" {
-			url = fmt.Sprintf("Target %d", i+1)
-		}
-		status, _ := numberToInt(r["statusCode"])
-		risk, _ := numberToInt(r["riskScore"])
-		grade := asString(r["grade"])
-		errText := asString(r["error"])
-		findings, _ := r["findings"].([]any)
-
-		// target header bar
-		y := pdf.GetY()
-		if y > 250 {
-			pdf.AddPage()
-			y = pdf.GetY()
-		}
-		pdf.SetFillColor(241, 245, 249)
-		pdf.SetDrawColor(226, 232, 240)
-		pdf.Rect(left, y, contentW, 8, "FD")
-		pdf.SetXY(left+2, y+1.5)
-		pdf.SetFont("Helvetica", "B", 9.5)
-		pdf.SetTextColor(15, 23, 42)
-		pdf.CellFormat(contentW-4, 5, sanitizeForPDF(truncateForPDF(url, 120)), "", 1, "L", false, 0, "")
-		pdf.SetXY(left+2, pdf.GetY()+0.5)
-
-		if strings.TrimSpace(errText) != "" {
-			pdf.SetFont("Helvetica", "", 9)
-			pdf.SetTextColor(185, 28, 28)
-			pdf.MultiCell(contentW-4, 4.8, sanitizeForPDF("Error: "+truncateForPDF(errText, 240)), "", "L", false)
-			pdf.SetTextColor(15, 23, 42)
-			pdf.Ln(2)
-			continue
-		}
-
-		pdf.SetFont("Helvetica", "", 9)
-		pdf.SetTextColor(51, 65, 85)
-		meta := fmt.Sprintf("Status: %d   Grade: %s   Risk: %d/100   Findings: %d", status, gradeOrDash(grade), risk, len(findings))
-		pdf.MultiCell(contentW-4, 4.8, sanitizeForPDF(meta), "", "L", false)
-		if final := asString(r["finalUrl"]); final != "" && final != url {
-			pdf.MultiCell(contentW-4, 4.8, sanitizeForPDF("Final URL: "+truncateForPDF(final, 140)), "", "L", false)
-		}
-		pdf.SetTextColor(15, 23, 42)
-
-		if len(findings) == 0 {
-			pdf.SetFont("Helvetica", "I", 9)
-			pdf.SetTextColor(71, 85, 105)
-			pdf.MultiCell(contentW-4, 4.8, "No passive findings reported for this target.", "", "L", false)
-			pdf.SetTextColor(15, 23, 42)
-			pdf.Ln(1.5)
-			continue
-		}
-
-		limit := len(findings)
-		if limit > 20 {
-			limit = 20
-		}
-		for j := 0; j < limit; j++ {
-			fm, _ := findings[j].(map[string]any)
-			if fm == nil {
-				continue
-			}
-			sev := strings.ToUpper(sevOrInfo(asString(fm["severity"])))
-			title := asString(fm["title"])
-			desc := asString(fm["description"])
-			rec := asString(fm["recommendation"])
-			ev := asString(fm["evidence"])
-			pdf.SetFont("Helvetica", "B", 9)
-			pdf.MultiCell(contentW-4, 4.8, sanitizeForPDF(fmt.Sprintf("[%s] %s", sev, truncateForPDF(title, 150))), "", "L", false)
-			pdf.SetFont("Helvetica", "", 8.8)
-			if desc != "" {
-				pdf.MultiCell(contentW-4, 4.5, sanitizeForPDF(truncateForPDF(desc, 260)), "", "L", false)
-			}
-			if ev != "" {
-				pdf.SetTextColor(71, 85, 105)
-				pdf.MultiCell(contentW-4, 4.3, sanitizeForPDF("Evidence: "+truncateForPDF(ev, 220)), "", "L", false)
-				pdf.SetTextColor(15, 23, 42)
-			}
-			if rec != "" {
-				pdf.SetTextColor(6, 95, 70)
-				pdf.MultiCell(contentW-4, 4.3, sanitizeForPDF("Remediation: "+truncateForPDF(rec, 240)), "", "L", false)
-				pdf.SetTextColor(15, 23, 42)
-			}
-			pdf.Ln(0.8)
-		}
-		if len(findings) > limit {
-			pdf.SetFont("Helvetica", "I", 8.5)
-			pdf.SetTextColor(71, 85, 105)
-			pdf.MultiCell(contentW-4, 4.5, sanitizeForPDF(fmt.Sprintf("... %d additional findings omitted for this target in PDF (see JSON).", len(findings)-limit)), "", "L", false)
-			pdf.SetTextColor(15, 23, 42)
-		}
-		pdf.Ln(2)
-	}
-}
-
 func gradeOrDash(g string) string {
 	if strings.TrimSpace(g) == "" {
 		return "-"
@@ -1007,7 +629,7 @@ func sanitizeForPDF(s string) string {
 	if s == "" {
 		return s
 	}
-	// fpdf core fonts are single-byte; replace common problematic Unicode with ASCII equivalents.
+	// PDF core fonts are single-byte (WinAnsi); replace common problematic Unicode with ASCII equivalents.
 	repl := strings.NewReplacer(
 		"\u2022", "-", "\u2023", "-", "\u25E6", "-", "\u2043", "-", "\u2219", "-",
 		"\u2013", "-", "\u2014", "-", "\u2212", "-",
@@ -1021,16 +643,25 @@ func sanitizeForPDF(s string) string {
 	s = strings.ReplaceAll(s, "\r", "\n")
 	var b strings.Builder
 	b.Grow(len(s))
+	nonLatin := false
 	for _, r := range s {
 		switch {
 		case r == '\n' || r == '\t':
 			b.WriteRune(r)
+			nonLatin = false
 		case r < 0x20:
 			b.WriteRune(' ')
+			nonLatin = false
 		case r <= 0xFF:
 			b.WriteRune(r)
+			nonLatin = false
 		default:
-			b.WriteRune('?')
+			// Myanmar and other non-Latin scripts cannot be rendered by the
+			// WinAnsi core fonts; mark each run once instead of garbling it.
+			if !nonLatin {
+				b.WriteString("[non-Latin text]")
+				nonLatin = true
+			}
 		}
 	}
 	return b.String()

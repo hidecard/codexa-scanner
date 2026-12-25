@@ -5,8 +5,7 @@ go 1.26.0
 toolchain go1.26.12
 
 require (
-	github.com/go-pdf/fpdf v0.9.0
-	github.com/wailsapp/wails/v2 v2.17.2
+	github.com/wailsapp/wails/v2 v2.17.4
 	github.com/zalando/go-keyring v0.2.9
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.64.0
