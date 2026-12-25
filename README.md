@@ -71,10 +71,10 @@ GitHub Actions (`.github/workflows/build.yml`) runs on pushes to `main`, pull re
 - **Permissions:** least-privilege by default (`contents: read`); only the tag-release job is granted `contents: write`.
 - **Linux (`ubuntu-22.04`):** builds the app, runs `go test -race ./...` and `go vet ./...`, and packages `CodexaScanner_1.6.0_amd64.deb`.
 - **Windows (`windows-latest`):** builds portable `CodexaScanner.exe` and runs `go test ./...` and `go vet ./...`.
-- **macOS:** builds the Apple Silicon (`arm64`, `macos-15`) application bundle and packages `CodexaScanner-arm64.dmg`. The Intel (`amd64`) DMG is **temporarily unavailable** (CI runner cancellations, 2026-12-25) and will be added back in a later release.
-- **Release (tag `v1.6.0` / `v*`):** attaches `.deb`, `.exe`, `.dmg` assets, `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
+- **macOS:** **temporarily unavailable** — both the Apple Silicon (`arm64`) and Intel (`amd64`) DMGs are paused for v1.6.0 (repeated CI runner cancellations, 2026-12-25) and will be added back in a later release. v1.6.0 ships Windows + Linux only.
+- **Release (tag `v1.6.0` / `v*`):** attaches `.deb` and `.exe` assets (`.dmg` assets return when the macOS job is re-enabled), `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
 
-The macOS DMGs are currently unsigned and not notarized. On a clean Mac, open the DMG, drag **CodexaScanner.app** to **Applications**, then use **Open** from the Finder context menu the first time if Gatekeeper blocks the unsigned app.
+When available, the macOS DMGs are unsigned and not notarized. On a clean Mac, open the DMG, drag **CodexaScanner.app** to **Applications**, then use **Open** from the Finder context menu the first time if Gatekeeper blocks the unsigned app.
 
 Frontend dependencies are pinned with a committed lockfile to reduce build drift. The `v1.6.0` release is available at https://github.com/hidecard/codexa-scanner/releases/tag/v1.6.0. Download build artifacts from the Actions run or the GitHub Release assets.  For clean-machine install/upgrade/uninstall and SQLite history data-retention verification steps, see [docs/release-verification.md](docs/release-verification.md).
 
