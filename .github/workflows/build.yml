@@ -159,9 +159,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: amd64
-            runner: macos-15
-            wails_platform: darwin/amd64
+          # TEMPORARILY DISABLED (2026-12-25): macOS amd64 runner was
+          # cancelled twice in a row (run #182 attempts 1+2), blocking the
+          # v1.6.0 release. Smith chose to ship without the Intel DMG for
+          # now. To re-enable: uncomment the three lines below — nothing
+          # else needs changing (checksums/SLSA/release collect *.dmg
+          # generically).
+          # - arch: amd64
+          #   runner: macos-15
+          #   wails_platform: darwin/amd64
           - arch: arm64
             runner: macos-15
             wails_platform: darwin/arm64
