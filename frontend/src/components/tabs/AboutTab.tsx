@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CheckForUpdates } from '../../../wailsjs/go/main/App';
+import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime';
 import { ActiveTab } from '../../lib/nav';
 
 export interface AboutTabProps {
@@ -6,6 +8,9 @@ export interface AboutTabProps {
 }
 
 export function AboutTab({ activeTab }: AboutTabProps) {
+  const [upd, setUpd] = useState<any>(null);
+  const [checking, setChecking] = useState(false);
+  const check = async () => { setChecking(true); try { setUpd(await CheckForUpdates(true)); } catch (e:any) { setUpd({ error: String(e?.message ?? e) }); } finally { setChecking(false); } };
   return (
     <>
       {activeTab === 'about' && (
@@ -16,7 +21,14 @@ export function AboutTab({ activeTab }: AboutTabProps) {
               <div>
                 <h2 className="text-xl font-bold tracking-[0.14em] text-emerald-400">CODEXA SCANNER</h2>
                 <p className="text-sm text-slate-400">Authorized Network & Web Security Assessment</p>
-                <p className="text-xs text-slate-500 mt-1">Version 1.5.0</p>
+                <p className="text-xs text-slate-500 mt-1">Version 1.6.0</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={check} disabled={checking} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">{checking ? 'Checking…' : 'Check for updates / အသစ်ရှိမရှိ စစ်ပါ'}</button>
+                  {upd?.error && <span className="text-xs text-rose-300">{upd.error}</span>}
+                  {upd && !upd.error && (upd.updateAvailable
+                    ? <button type="button" onClick={() => BrowserOpenURL(upd.url)} className="text-xs font-semibold text-emerald-300 underline">v{upd.latest} available — download</button>
+                    : <span className="text-xs text-slate-400">Up to date (v{upd.current}) / နောက်ဆုံးဗားရှင်းပါ</span>)}
+                </div>
               </div>
             </div>
             <hr className="border-slate-800" />

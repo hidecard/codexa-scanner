@@ -4,6 +4,8 @@ import { ExportJSON, ExportText, ExportPDF } from '../../../wailsjs/go/main/App'
 import { main } from '../../../wailsjs/go/models';
 import { verificationCommands } from '../../lib/verification';
 import { ActiveTab } from '../../lib/nav';
+import { ScanProfileId, WEB_AUDIT_PRESETS, matchWebAuditPreset } from '../../lib/presets';
+import { ScanProfileSelector } from '../ScanProfileSelector';
 
 export interface AnalyzerTabProps {
   activeTab: ActiveTab;
@@ -50,11 +52,35 @@ export interface AnalyzerTabProps {
 }
 
 export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditHTML, buildWebAuditMarkdown, bulkUrls, copiedVerificationCommand, customHeaders, excludeFileName, getGradeColor, getSeverityColor, handleBulkAnalyze, httpDelayMs, httpError, httpJitterMs, httpResults, httpRps, httpThreads, isAnalyzing, isPaused, loadRuleFile, openFindingGuide, proxyURL, requestTimeout, requestUserAgent, scopeFileName, setAllowPrivateHTTPTargets, setBulkUrls, setCopiedVerificationCommand, setCustomHeaders, setExcludeFileName, setExcludeFileText, setHttpDelayMs, setHttpJitterMs, setHttpRps, setHttpThreads, setProxyURL, setRequestTimeout, setRequestUserAgent, setScopeFileName, setScopeFileText, togglePause }: AnalyzerTabProps) {
+  // Profile is derived from the current option values: applying a preset
+  // fills the fields, and editing any of them switches back to Custom.
+  const auditProfile = matchWebAuditPreset({ httpThreads, httpDelayMs, httpRps, httpJitterMs, requestTimeout });
+  const applyAuditProfile = (id: ScanProfileId) => {
+    const preset = WEB_AUDIT_PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    setHttpThreads(preset.httpThreads);
+    setHttpDelayMs(preset.httpDelayMs);
+    setHttpRps(preset.httpRps);
+    setHttpJitterMs(preset.httpJitterMs);
+    setRequestTimeout(preset.requestTimeout);
+  };
+  const activePreset = WEB_AUDIT_PRESETS.find((p) => p.id === auditProfile);
+  const profileSummary = activePreset
+    ? `${activePreset.summaryEn} ${activePreset.summaryMy} Values stay editable below; editing switches to Custom · စိတ်ကြိုက်။ Timeout is shared with the Path Fuzzer.`
+    : `Custom · စိတ်ကြိုက်: concurrency ${httpThreads}, delay ${httpDelayMs} ms, RPS ${httpRps === 0 ? 'unlimited' : httpRps}, jitter ${httpJitterMs} ms, timeout ${requestTimeout} s. Pick Quick / Full / Stealth to fill preset values.`;
   return (
     <>
       {activeTab === 'analyzer' && (
         <div className="space-y-4">
           <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+            <ScanProfileSelector
+              heading="Audit profile · စစ်ဆေးပုံစံ"
+              presets={WEB_AUDIT_PRESETS}
+              selection={auditProfile}
+              onSelect={applyAuditProfile}
+              disabled={isAnalyzing}
+              summary={profileSummary}
+            />
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <label className="text-xs text-slate-400">Authorized HTTP/HTTPS URLs (one per line, max 100)</label>
               <div className="flex flex-wrap items-center gap-3">

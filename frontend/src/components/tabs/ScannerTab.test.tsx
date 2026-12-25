@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import * as Api from '../../../wailsjs/go/main/App';
@@ -194,5 +195,83 @@ describe('ScannerTab CIDR sweep', () => {
   it('renders nothing when another tab is active', () => {
     render(<ScannerTab {...makeProps({ activeTab: 'analyzer' })} />);
     expect(screen.queryByRole('button', { name: /start live scan/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('ScannerTab scan profiles', () => {
+  it('applies Quick/Full/Stealth to range, workers and timeout and clears scope', () => {
+    const props = makeProps({ scopeConfirmed: true });
+    render(<ScannerTab {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /quick/i }));
+    expect(props.setStartPort).toHaveBeenCalledWith(1);
+    expect(props.setEndPort).toHaveBeenCalledWith(1000);
+    expect(props.setWorkers).toHaveBeenCalledWith(200);
+    expect(props.setTimeoutMs).toHaveBeenCalledWith(500);
+
+    fireEvent.click(screen.getByRole('button', { name: /full ·/i }));
+    expect(props.setEndPort).toHaveBeenCalledWith(65535);
+    expect(props.setWorkers).toHaveBeenCalledWith(256);
+    expect(props.setTimeoutMs).toHaveBeenCalledWith(800);
+
+    fireEvent.click(screen.getByRole('button', { name: /stealth/i }));
+    expect(props.setEndPort).toHaveBeenCalledWith(1024);
+    expect(props.setWorkers).toHaveBeenCalledWith(10);
+    expect(props.setTimeoutMs).toHaveBeenCalledWith(3000);
+    // Range changed each time, so scope confirmation is revoked.
+    expect(props.setScopeConfirmed).toHaveBeenCalledTimes(3);
+    expect(props.setScopeConfirmed).toHaveBeenCalledWith(false);
+  });
+
+  it('shows Custom for non-preset values and the applied values summary', () => {
+    const { container } = render(<ScannerTab {...makeProps()} />);
+    expect(container.querySelector('[data-profile-custom="active"]')).not.toBeNull();
+    expect(screen.getByText(/Custom · စိတ်ကြိုက်: ports 1–1024, 200 workers, 800 ms timeout/)).toBeInTheDocument();
+    for (const name of [/quick/i, /full ·/i, /stealth/i]) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
+  it('marks the matching preset pressed, then editing a field switches to Custom', () => {
+    function Harness() {
+      const [startPort, setStartPort] = useState(1);
+      const [endPort, setEndPort] = useState(1024);
+      const [workers, setWorkers] = useState(200);
+      const [timeoutMs, setTimeoutMs] = useState(800);
+      const [scopeConfirmed, setScopeConfirmed] = useState(false);
+      return (
+        <ScannerTab
+          {...makeProps({
+            startPort, setStartPort, endPort, setEndPort,
+            workers, setWorkers, timeoutMs, setTimeoutMs,
+            scopeConfirmed, setScopeConfirmed,
+          })}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: /stealth/i }));
+    expect(screen.getByRole('button', { name: /stealth/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('[data-profile-custom="inactive"]')).not.toBeNull();
+    expect(screen.getByText(/Gentle: common well-known ports 1–1024, only 10 workers/)).toBeInTheDocument();
+    // Applied values are visible in the editable fields.
+    const numbers = container.querySelectorAll('input[type="number"]');
+    expect(numbers[0]).toHaveValue(1);
+    expect(numbers[1]).toHaveValue(1024);
+    expect(numbers[2]).toHaveValue(10);
+    expect(numbers[3]).toHaveValue(3000);
+
+    // Editing workers switches to Custom but keeps the other values.
+    fireEvent.change(numbers[2], { target: { value: '25' } });
+    expect(screen.getByRole('button', { name: /stealth/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('[data-profile-custom="active"]')).not.toBeNull();
+    expect(screen.getByText(/Custom · စိတ်ကြိုက်: ports 1–1024, 25 workers, 3000 ms timeout/)).toBeInTheDocument();
+    expect(numbers[1]).toHaveValue(1024);
+    expect(numbers[3]).toHaveValue(3000);
+  });
+
+  it('disables profile buttons while scanning', () => {
+    render(<ScannerTab {...makeProps({ isScanning: true })} />);
+    expect(screen.getByRole('button', { name: /quick/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /stealth/i })).toBeDisabled();
   });
 });

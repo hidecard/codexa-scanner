@@ -4,6 +4,8 @@ import { ExportJSON, ExportPortsCSV } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
 import { ActiveTab } from '../../lib/nav';
 import { CIDRSweepResult } from '../../lib/cidr';
+import { PORT_SCAN_PRESETS, ScanProfileId, matchPortScanPreset } from '../../lib/presets';
+import { ScanProfileSelector } from '../ScanProfileSelector';
 
 export interface ScannerTabProps {
   activeTab: ActiveTab;
@@ -51,6 +53,23 @@ export interface ScannerTabProps {
 }
 
 export function ScannerTab({ activeTab, cidrEndPort, cidrError, cidrJitterMs, cidrProgress, cidrResults, cidrRps, cidrScopeConfirmed, cidrStartPort, cidrTarget, cidrTimeoutMs, cidrWorkers, endPort, findings, handleStartCIDRSweep, handleStartScan, handleStopCIDRSweep, handleStopScan, isCIDRScanning, isScanning, progress, resolvedScanTarget, scanError, scopeConfirmed, setCidrEndPort, setCidrJitterMs, setCidrRps, setCidrScopeConfirmed, setCidrStartPort, setCidrTarget, setCidrTimeoutMs, setCidrWorkers, setEndPort, setScopeConfirmed, setStartPort, setTarget, setTimeoutMs, setWorkers, startPort, target, timeoutMs, workers }: ScannerTabProps) {
+  // Profile is derived from the current field values: applying a preset
+  // fills the fields, and editing any of them switches back to Custom.
+  const scanProfile = matchPortScanPreset({ startPort, endPort, workers, timeoutMs });
+  const applyScanProfile = (id: ScanProfileId) => {
+    const preset = PORT_SCAN_PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    setStartPort(preset.startPort);
+    setEndPort(preset.endPort);
+    setWorkers(preset.workers);
+    setTimeoutMs(preset.timeoutMs);
+    // The port range changed, so scope must be re-confirmed for the new range.
+    setScopeConfirmed(false);
+  };
+  const activePreset = PORT_SCAN_PRESETS.find((p) => p.id === scanProfile);
+  const profileSummary = activePreset
+    ? `${activePreset.summaryEn} ${activePreset.summaryMy} Values stay editable below; editing switches to Custom · စိတ်ကြိုက်။`
+    : `Custom · စိတ်ကြိုက်: ports ${startPort}–${endPort}, ${workers} workers, ${timeoutMs} ms timeout. Pick Quick / Full / Stealth to fill preset values.`;
   return (
     <>
       {activeTab === 'scanner' && (
@@ -89,8 +108,16 @@ export function ScannerTab({ activeTab, cidrEndPort, cidrError, cidrJitterMs, ci
             </div>
 
             <div className="col-span-full">
-              <label className="block text-xs text-slate-400 mb-1">Presets</label>
-              <div className="flex flex-wrap gap-2">
+              <ScanProfileSelector
+                heading="Scan profile · စကင်ပုံစံ"
+                presets={PORT_SCAN_PRESETS}
+                selection={scanProfile}
+                onSelect={applyScanProfile}
+                disabled={isScanning}
+                summary={profileSummary}
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-slate-500">Range shortcuts:</span>
                 {([
                   ['Top 100', 1, 100],
                   ['Top 1000', 1, 1000],
@@ -99,7 +126,7 @@ export function ScannerTab({ activeTab, cidrEndPort, cidrError, cidrJitterMs, ci
                 ] as [string, number, number][]).map(([label, s, e]) => (
                   <button key={label} type="button" disabled={isScanning} onClick={() => { setStartPort(s); setEndPort(e); setScopeConfirmed(false); }} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40">{label}</button>
                 ))}
-                <span className="self-center text-[11px] text-slate-500">Web Ports preset sets 80–8443; use target service ports as needed (common: 80,443,8080,8443).</span>
+                <span className="self-center text-[11px] text-slate-500">Web Ports sets 80–8443; use target service ports as needed (common: 80,443,8080,8443).</span>
               </div>
             </div>
 

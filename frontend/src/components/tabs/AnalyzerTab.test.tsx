@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import * as Api from '../../../wailsjs/go/main/App';
@@ -269,5 +270,85 @@ describe('AnalyzerTab results', () => {
     expect(screen.getByText('Host unreachable')).toBeInTheDocument();
     expect(screen.getByText(/Fix: Check DNS/)).toBeInTheDocument();
     expect(screen.queryByText(/Grade F/)).not.toBeInTheDocument();
+  });
+});
+
+describe('AnalyzerTab audit profiles', () => {
+  it('applies Quick/Full/Stealth to concurrency, delay, RPS, jitter and timeout', () => {
+    const props = makeProps();
+    render(<AnalyzerTab {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /quick/i }));
+    expect(props.setHttpThreads).toHaveBeenCalledWith(10);
+    expect(props.setHttpDelayMs).toHaveBeenCalledWith(0);
+    expect(props.setHttpRps).toHaveBeenCalledWith(20);
+    expect(props.setHttpJitterMs).toHaveBeenCalledWith(0);
+    expect(props.setRequestTimeout).toHaveBeenCalledWith(5);
+
+    fireEvent.click(screen.getByRole('button', { name: /full ·/i }));
+    expect(props.setHttpThreads).toHaveBeenCalledWith(5);
+    expect(props.setHttpDelayMs).toHaveBeenCalledWith(100);
+    expect(props.setHttpRps).toHaveBeenCalledWith(10);
+    expect(props.setHttpJitterMs).toHaveBeenCalledWith(100);
+    expect(props.setRequestTimeout).toHaveBeenCalledWith(30);
+
+    fireEvent.click(screen.getByRole('button', { name: /stealth/i }));
+    expect(props.setHttpThreads).toHaveBeenCalledWith(1);
+    expect(props.setHttpDelayMs).toHaveBeenCalledWith(1000);
+    expect(props.setHttpRps).toHaveBeenCalledWith(1);
+    expect(props.setHttpJitterMs).toHaveBeenCalledWith(500);
+    expect(props.setRequestTimeout).toHaveBeenCalledWith(20);
+  });
+
+  it('shows Custom for the default values with an applied-values summary', () => {
+    const { container } = render(<AnalyzerTab {...makeProps()} />);
+    expect(container.querySelector('[data-profile-custom="active"]')).not.toBeNull();
+    expect(
+      screen.getByText(/Custom · စိတ်ကြိုက်: concurrency 10, delay 0 ms, RPS unlimited, jitter 0 ms, timeout 10 s/),
+    ).toBeInTheDocument();
+  });
+
+  it('marks the matching preset pressed, then editing an option switches to Custom', () => {
+    function Harness() {
+      const [httpThreads, setHttpThreads] = useState(10);
+      const [httpDelayMs, setHttpDelayMs] = useState(0);
+      const [httpRps, setHttpRps] = useState(0);
+      const [httpJitterMs, setHttpJitterMs] = useState(0);
+      const [requestTimeout, setRequestTimeout] = useState(10);
+      return (
+        <AnalyzerTab
+          {...makeProps({
+            httpThreads, setHttpThreads, httpDelayMs, setHttpDelayMs,
+            httpRps, setHttpRps, httpJitterMs, setHttpJitterMs,
+            requestTimeout, setRequestTimeout,
+          })}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: /stealth/i }));
+    expect(screen.getByRole('button', { name: /stealth/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('[data-profile-custom="inactive"]')).not.toBeNull();
+    expect(screen.getByText(/Gentle: concurrency 1, 1000 ms delay, 500 ms jitter, RPS cap 1, 20 s timeout/)).toBeInTheDocument();
+    // Applied values are visible in the editable fields.
+    const numbers = container.querySelectorAll('input[type="number"]');
+    expect(numbers[0]).toHaveValue(1);
+    expect(numbers[1]).toHaveValue(1000);
+    expect(numbers[2]).toHaveValue(1);
+    expect(numbers[3]).toHaveValue(500);
+    expect(container.querySelectorAll('select')[1]).toHaveValue('20');
+
+    // Editing concurrency switches to Custom but keeps the other values.
+    fireEvent.change(numbers[0], { target: { value: '3' } });
+    expect(screen.getByRole('button', { name: /stealth/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('[data-profile-custom="active"]')).not.toBeNull();
+    expect(numbers[1]).toHaveValue(1000);
+    expect(container.querySelectorAll('select')[1]).toHaveValue('20');
+  });
+
+  it('disables profile buttons while analyzing', () => {
+    render(<AnalyzerTab {...makeProps({ isAnalyzing: true })} />);
+    expect(screen.getByRole('button', { name: /quick/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /full ·/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /stealth/i })).toBeDisabled();
   });
 });

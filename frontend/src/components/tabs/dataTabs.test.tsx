@@ -308,7 +308,7 @@ describe('AboutTab', () => {
   it('describes modules, CLI and authorized-use warning; hidden when inactive', () => {
     const { rerender } = render(<AboutTab activeTab="about" />);
     expect(screen.getByText('CODEXA SCANNER')).toBeInTheDocument();
-    expect(screen.getByText('Version 1.5.0')).toBeInTheDocument();
+    expect(screen.getByText('Version 1.6.0')).toBeInTheDocument();
     expect(screen.getByText('Port Scanner')).toBeInTheDocument();
     expect(screen.getByText('Web Audit')).toBeInTheDocument();
     expect(screen.getByText(/Headless Web Audit CLI/)).toBeInTheDocument();
