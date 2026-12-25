@@ -152,6 +152,12 @@ export const LESSON_LINKS: Record<string, LessonLink> = {
   'tls-invalid': LESSONS.tlsErrors,
   'tls-hostname': LESSONS.certValidation,
   'tls-untrusted': LESSONS.certChainTrust,
+  'security-txt-missing': LESSONS.webAppSecurityCourse,
+  'graphql-introspection-enabled': LESSONS.endpointInventory,
+  'swagger-spec-exposed': LESSONS.endpointInventory,
+  'openapi-spec-exposed': LESSONS.endpointInventory,
+  'rate-limit-headers-missing': LESSONS.securityHeaders,
+  'cache-control-no-store-missing': LESSONS.securityHeaders,
   'generic-finding': LESSONS.webAppSecurityCourse,
 };
 
