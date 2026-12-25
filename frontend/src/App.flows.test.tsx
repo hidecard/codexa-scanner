@@ -22,7 +22,7 @@ vi.mock('../wailsjs/go/main/App', () => ({
   ImportSubdomains: vi.fn(), ImportSubdomainsFile: vi.fn(), ImportSubdomainsToWorkspace: vi.fn(),
   InspectHTTP: vi.fn(), ReplayHTTPRequest: vi.fn(), SyncLatestCVEs: vi.fn(),
   GetLatestThreatFeed: vi.fn(), SyncLiveCVEFeed: vi.fn(), GetCachedCVEFeed: vi.fn(),
-  GetHistoryDBPath: vi.fn(), IsHistoryDBReady: vi.fn(),
+  GetHistoryDBPath: vi.fn(), IsHistoryDBReady: vi.fn(), CheckForUpdates: vi.fn().mockResolvedValue({current:'1.6.0',latest:'1.6.0',updateAvailable:false,url:'',checkedAt:''}),
   CreateScheduledScan: vi.fn(), ListScheduledScans: vi.fn(), DeleteScheduledScan: vi.fn(),
   RunScheduledScan: vi.fn(), UpdateScheduledScan: vi.fn(), SetScheduleAlertMode: vi.fn(),
   GetAlertSettings: vi.fn(), SaveAlertSettings: vi.fn(),

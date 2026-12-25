@@ -62,7 +62,7 @@ vi.mock('../wailsjs/go/main/App', () => ({
   SyncLiveCVEFeed: vi.fn(),
   GetCachedCVEFeed: vi.fn(),
   GetHistoryDBPath: vi.fn(),
-  IsHistoryDBReady: vi.fn(),
+  IsHistoryDBReady: vi.fn(), CheckForUpdates: vi.fn().mockResolvedValue({current:'1.6.0',latest:'1.6.0',updateAvailable:false,url:'',checkedAt:''}),
 }));
 
 vi.mock('../wailsjs/runtime/runtime', () => ({

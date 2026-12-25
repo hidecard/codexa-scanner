@@ -48,6 +48,7 @@ import {
   GetCachedCVEFeed,
   GetHistoryDBPath,
   IsHistoryDBReady,
+  CheckForUpdates,
 } from '../wailsjs/go/main/App';
 import { EventsOn, EventsOff, BrowserOpenURL } from '../wailsjs/runtime/runtime';
 import { main } from '../wailsjs/go/models';
@@ -78,6 +79,9 @@ import { Icon, Spinner } from './components/ui';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [updateInfo, setUpdateInfo] = useState<any>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  useEffect(() => { CheckForUpdates(false).then((i:any)=>{ if(i?.updateAvailable) setUpdateInfo(i); }).catch(()=>{}); }, []);
 
 
   // --- Port Scanner States ---
@@ -1093,6 +1097,13 @@ ${rows || '<p>No results.</p>'}
           </button>
         </div>
       <main key={activeTab} className="cx-fade-in mx-auto w-full min-w-0 max-w-screen-2xl">
+      {updateInfo && !updateDismissed && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-emerald-800/70 bg-emerald-950/50 px-3.5 py-3 text-[13px] text-emerald-100">
+          <span>Update available / အသစ်ထွက်ပြီ: <strong>v{updateInfo.latest}</strong> (current v{updateInfo.current})</span>
+          <button type="button" onClick={() => BrowserOpenURL(updateInfo.url)} className="rounded-lg bg-emerald-600 px-3 py-1 font-semibold text-white hover:bg-emerald-500">Download / ဒေါင်းလုဒ်</button>
+          <button type="button" aria-label="Dismiss update" onClick={() => setUpdateDismissed(true)} className="ml-auto text-emerald-300 hover:text-white">✕</button>
+        </div>
+      )}
       {reconError && (
         <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-800/70 bg-rose-950/50 px-3.5 py-3 text-[13px] text-rose-200">
           <Icon name="alert" size={16} className="mt-0.5 text-rose-300" /><span>{reconError}</span>
