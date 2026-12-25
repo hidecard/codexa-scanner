@@ -6411,6 +6411,936 @@
       "relatedFindings": [
         "manual-context-review"
       ]
+    },
+    {
+      "id": "security-txt-missing",
+      "commonMistakes": {
+        "en": [
+          "Treating a heuristic finding as confirmed vulnerability without reviewing evidence",
+          "Fixing only one deployment layer while another layer rewrites the response",
+          "Changing security behavior without a rollback or monitoring plan",
+          "Not recording the exact route, environment, and build version tested"
+        ],
+        "my": [
+          "Heuristic finding ကို evidence မစစ်ဘဲ confirmed vulnerability ဟု ယူဆခြင်း",
+          "Response ကို ပြန်ရေးသော deployment layer တစ်ခုကို မပြင်ခြင်း",
+          "Rollback/monitoring plan မရှိဘဲ security behavior ပြောင်းခြင်း",
+          "စစ်ထားသော route၊ environment နှင့် build version ကို မမှတ်တမ်းတင်ခြင်း"
+        ]
+      },
+      "stacks": {
+        "Express": {
+          "file": "the middleware/route named in the evidence",
+          "before": "Observed issue",
+          "after": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+          "deploy": "Apply changes and redeploy/reload for Express.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Express configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "file": "the controller/middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+          "deploy": "Apply changes and redeploy/reload for Laravel.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "file": "the VirtualHost/location serving the evidence",
+          "before": "Observed issue",
+          "after": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+          "deploy": "Apply changes and redeploy/reload for Apache.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Apache configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Next.js": {
+          "file": "the route handler or middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+          "deploy": "Apply changes and redeploy/reload for Next.js.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "file": "the server/location block serving the evidence",
+          "before": "Observed issue",
+          "after": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+          "deploy": "Apply changes and redeploy/reload for Nginx.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Nginx configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "file": "the Edge Function, policy, or project setting named in the evidence",
+          "before": "Observed issue",
+          "after": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+          "deploy": "Apply changes and redeploy/reload for Supabase.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Supabase configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      },
+      "whereToFix": {
+        "en": "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116).",
+        "my": "Contact, Expires, Preferred-Languages ပါသော security.txt ကို /.well-known/ တွင် တင်ပါ (RFC 9116)။"
+      },
+      "mechanism": {
+        "en": "No /.well-known/security.txt, so researchers have no standard contact for responsible disclosure.",
+        "my": "/.well-known/security.txt မရှိသဖြင့် လုံခြုံရေးသုတေသီများ ဆက်သွယ်ရန် စံနည်းလမ်း မရှိပါ။"
+      },
+      "attackScenario": {
+        "en": "An observed clue may give an attacker additional information or reduce a defensive control, but impact depends on the route, environment, and other controls. Validate safely before treating it as a confirmed issue.",
+        "my": "တွေ့ရှိသော clue သည် တိုက်ခိုက်သူအား အချက်အလက်ပိုပေးနိုင်သော်လည်း impact သည် route၊ environment နှင့် အခြား control များပေါ်မူတည်သည်။ Confirmed issue ဟု မသတ်မှတ်မီ လုံခြုံစွာ validate လုပ်ပါ။"
+      },
+      "title": {
+        "en": "Missing security.txt",
+        "my": "security.txt မရှိခြင်း"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm the target, route, environment, and evidence are in approved scope.",
+          "Review the relevant code/configuration and identify the authoritative control layer.",
+          "Apply a minimal reversible fix and observe expected application behavior.",
+          "Document the change, deploy through normal review, and re-check the evidence."
+        ],
+        "my": [
+          "Target၊ route၊ environment နှင့် evidence သည် ခွင့်ပြုထားသော scope ထဲရှိကြောင်း အတည်ပြုပါ။",
+          "သက်ဆိုင်ရာ code/configuration နှင့် အဓိက control layer ကို review လုပ်ပါ။",
+          "ပြန်လည်ဖျက်နိုင်သော အနည်းဆုံး fix ထည့်ပြီး application behavior ကို စောင့်ကြည့်ပါ။",
+          "Change ကို မှတ်တမ်းတင်၊ ပုံမှန် review ဖြင့် deploy လုပ်ပြီး evidence ကို ပြန်စစ်ပါ။"
+        ]
+      },
+      "verificationSteps": {
+        "en": [
+          "Save the original evidence and the exact remediation change.",
+          "Check normal, error, redirect, and relevant authenticated paths where authorized.",
+          "Review logs/metrics for regressions and confirm no sensitive data was collected.",
+          "Re-run the bounded scanner and manually review the updated result."
+        ],
+        "my": [
+          "Original evidence နှင့် remediation change အတိအကျကို သိမ်းပါ။",
+          "ခွင့်ပြုထားပါက normal၊ error၊ redirect နှင့် authenticated path များကို စစ်ပါ။",
+          "Regression များအတွက် logs/metrics ကို review လုပ်ပြီး sensitive data မစုဆောင်းကြောင်း စစ်ပါ။",
+          "Bounded scanner ပြန် run ပြီး result အသစ်ကို manual review လုပ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "This is a bounded heuristic or configuration observation. Confirm the route, environment, effective response, and application context before prioritizing it.",
+        "my": "ဤသည် bounded heuristic သို့မဟုတ် configuration observation ဖြစ်သည်။ Priority မပေးမီ route၊ environment၊ effective response နှင့် application context ကို အတည်ပြုပါ။"
+      },
+      "rootCause": {
+        "en": "No /.well-known/security.txt, so researchers have no standard contact for responsible disclosure.",
+        "my": "/.well-known/security.txt မရှိသဖြင့် လုံခြုံရေးသုတေသီများ ဆက်သွယ်ရန် စံနည်းလမ်း မရှိပါ။"
+      },
+      "impact": {
+        "en": "No /.well-known/security.txt, so researchers have no standard contact for responsible disclosure.",
+        "my": "/.well-known/security.txt မရှိသဖြင့် လုံခြုံရေးသုတေသီများ ဆက်သွယ်ရန် စံနည်းလမ်း မရှိပါ။"
+      },
+      "references": [
+        "OWASP Application Security Verification Standard",
+        "OWASP Testing Guide"
+      ],
+      "severity": "info",
+      "priority": "P2",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Confirm the evidence, affected route, environment, build, and authoritative configuration owner."
+        ],
+        "my": [
+          "Evidence၊ affected route၊ environment၊ build နှင့် authoritative config owner ကို အတည်ပြုပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Publish /.well-known/security.txt with Contact, Expires and Preferred-Languages (RFC 9116)."
+        ],
+        "my": [
+          "Contact, Expires, Preferred-Languages ပါသော security.txt ကို /.well-known/ တွင် တင်ပါ (RFC 9116)။"
+        ]
+      },
+      "relatedFindings": [
+        "manual-context-review"
+      ]
+    },
+    {
+      "id": "graphql-introspection-enabled",
+      "commonMistakes": {
+        "en": [
+          "Treating a heuristic finding as confirmed vulnerability without reviewing evidence",
+          "Fixing only one deployment layer while another layer rewrites the response",
+          "Changing security behavior without a rollback or monitoring plan",
+          "Not recording the exact route, environment, and build version tested"
+        ],
+        "my": [
+          "Heuristic finding ကို evidence မစစ်ဘဲ confirmed vulnerability ဟု ယူဆခြင်း",
+          "Response ကို ပြန်ရေးသော deployment layer တစ်ခုကို မပြင်ခြင်း",
+          "Rollback/monitoring plan မရှိဘဲ security behavior ပြောင်းခြင်း",
+          "စစ်ထားသော route၊ environment နှင့် build version ကို မမှတ်တမ်းတင်ခြင်း"
+        ]
+      },
+      "stacks": {
+        "Express": {
+          "file": "the middleware/route named in the evidence",
+          "before": "Observed issue",
+          "after": "Disable introspection in production; keep it only in development environments.",
+          "deploy": "Apply changes and redeploy/reload for Express.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Express configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "file": "the controller/middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Disable introspection in production; keep it only in development environments.",
+          "deploy": "Apply changes and redeploy/reload for Laravel.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "file": "the VirtualHost/location serving the evidence",
+          "before": "Observed issue",
+          "after": "Disable introspection in production; keep it only in development environments.",
+          "deploy": "Apply changes and redeploy/reload for Apache.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Apache configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Next.js": {
+          "file": "the route handler or middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Disable introspection in production; keep it only in development environments.",
+          "deploy": "Apply changes and redeploy/reload for Next.js.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "file": "the server/location block serving the evidence",
+          "before": "Observed issue",
+          "after": "Disable introspection in production; keep it only in development environments.",
+          "deploy": "Apply changes and redeploy/reload for Nginx.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Nginx configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "file": "the Edge Function, policy, or project setting named in the evidence",
+          "before": "Observed issue",
+          "after": "Disable introspection in production; keep it only in development environments.",
+          "deploy": "Apply changes and redeploy/reload for Supabase.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Supabase configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      },
+      "whereToFix": {
+        "en": "Disable introspection in production; keep it only in development environments.",
+        "my": "Production တွင် introspection ပိတ်ပါ၊ development တွင်သာ ဖွင့်ပါ။"
+      },
+      "mechanism": {
+        "en": "Introspection exposes the full GraphQL schema to unauthenticated users.",
+        "my": "Introspection က GraphQL schema အပြည့်အစုံကို အကောင့်မဝင်သူများပါ မြင်စေသည်။"
+      },
+      "attackScenario": {
+        "en": "An observed clue may give an attacker additional information or reduce a defensive control, but impact depends on the route, environment, and other controls. Validate safely before treating it as a confirmed issue.",
+        "my": "တွေ့ရှိသော clue သည် တိုက်ခိုက်သူအား အချက်အလက်ပိုပေးနိုင်သော်လည်း impact သည် route၊ environment နှင့် အခြား control များပေါ်မူတည်သည်။ Confirmed issue ဟု မသတ်မှတ်မီ လုံခြုံစွာ validate လုပ်ပါ။"
+      },
+      "title": {
+        "en": "GraphQL introspection enabled",
+        "my": "GraphQL Introspection ဖွင့်ထားခြင်း"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm the target, route, environment, and evidence are in approved scope.",
+          "Review the relevant code/configuration and identify the authoritative control layer.",
+          "Apply a minimal reversible fix and observe expected application behavior.",
+          "Document the change, deploy through normal review, and re-check the evidence."
+        ],
+        "my": [
+          "Target၊ route၊ environment နှင့် evidence သည် ခွင့်ပြုထားသော scope ထဲရှိကြောင်း အတည်ပြုပါ။",
+          "သက်ဆိုင်ရာ code/configuration နှင့် အဓိက control layer ကို review လုပ်ပါ။",
+          "ပြန်လည်ဖျက်နိုင်သော အနည်းဆုံး fix ထည့်ပြီး application behavior ကို စောင့်ကြည့်ပါ။",
+          "Change ကို မှတ်တမ်းတင်၊ ပုံမှန် review ဖြင့် deploy လုပ်ပြီး evidence ကို ပြန်စစ်ပါ။"
+        ]
+      },
+      "verificationSteps": {
+        "en": [
+          "Save the original evidence and the exact remediation change.",
+          "Check normal, error, redirect, and relevant authenticated paths where authorized.",
+          "Review logs/metrics for regressions and confirm no sensitive data was collected.",
+          "Re-run the bounded scanner and manually review the updated result."
+        ],
+        "my": [
+          "Original evidence နှင့် remediation change အတိအကျကို သိမ်းပါ။",
+          "ခွင့်ပြုထားပါက normal၊ error၊ redirect နှင့် authenticated path များကို စစ်ပါ။",
+          "Regression များအတွက် logs/metrics ကို review လုပ်ပြီး sensitive data မစုဆောင်းကြောင်း စစ်ပါ။",
+          "Bounded scanner ပြန် run ပြီး result အသစ်ကို manual review လုပ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "This is a bounded heuristic or configuration observation. Confirm the route, environment, effective response, and application context before prioritizing it.",
+        "my": "ဤသည် bounded heuristic သို့မဟုတ် configuration observation ဖြစ်သည်။ Priority မပေးမီ route၊ environment၊ effective response နှင့် application context ကို အတည်ပြုပါ။"
+      },
+      "rootCause": {
+        "en": "Introspection exposes the full GraphQL schema to unauthenticated users.",
+        "my": "Introspection က GraphQL schema အပြည့်အစုံကို အကောင့်မဝင်သူများပါ မြင်စေသည်။"
+      },
+      "impact": {
+        "en": "Introspection exposes the full GraphQL schema to unauthenticated users.",
+        "my": "Introspection က GraphQL schema အပြည့်အစုံကို အကောင့်မဝင်သူများပါ မြင်စေသည်။"
+      },
+      "references": [
+        "OWASP Application Security Verification Standard",
+        "OWASP Testing Guide"
+      ],
+      "severity": "medium",
+      "priority": "P2",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Confirm the evidence, affected route, environment, build, and authoritative configuration owner."
+        ],
+        "my": [
+          "Evidence၊ affected route၊ environment၊ build နှင့် authoritative config owner ကို အတည်ပြုပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Disable introspection in production; keep it only in development environments."
+        ],
+        "my": [
+          "Production တွင် introspection ပိတ်ပါ၊ development တွင်သာ ဖွင့်ပါ။"
+        ]
+      },
+      "relatedFindings": [
+        "manual-context-review"
+      ]
+    },
+    {
+      "id": "swagger-spec-exposed",
+      "commonMistakes": {
+        "en": [
+          "Treating a heuristic finding as confirmed vulnerability without reviewing evidence",
+          "Fixing only one deployment layer while another layer rewrites the response",
+          "Changing security behavior without a rollback or monitoring plan",
+          "Not recording the exact route, environment, and build version tested"
+        ],
+        "my": [
+          "Heuristic finding ကို evidence မစစ်ဘဲ confirmed vulnerability ဟု ယူဆခြင်း",
+          "Response ကို ပြန်ရေးသော deployment layer တစ်ခုကို မပြင်ခြင်း",
+          "Rollback/monitoring plan မရှိဘဲ security behavior ပြောင်းခြင်း",
+          "စစ်ထားသော route၊ environment နှင့် build version ကို မမှတ်တမ်းတင်ခြင်း"
+        ]
+      },
+      "stacks": {
+        "Express": {
+          "file": "the middleware/route named in the evidence",
+          "before": "Observed issue",
+          "after": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+          "deploy": "Apply changes and redeploy/reload for Express.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Express configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "file": "the controller/middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+          "deploy": "Apply changes and redeploy/reload for Laravel.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "file": "the VirtualHost/location serving the evidence",
+          "before": "Observed issue",
+          "after": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+          "deploy": "Apply changes and redeploy/reload for Apache.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Apache configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Next.js": {
+          "file": "the route handler or middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+          "deploy": "Apply changes and redeploy/reload for Next.js.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "file": "the server/location block serving the evidence",
+          "before": "Observed issue",
+          "after": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+          "deploy": "Apply changes and redeploy/reload for Nginx.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Nginx configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "file": "the Edge Function, policy, or project setting named in the evidence",
+          "before": "Observed issue",
+          "after": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+          "deploy": "Apply changes and redeploy/reload for Supabase.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Supabase configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      },
+      "whereToFix": {
+        "en": "Restrict Swagger UI to authenticated/internal access or disable in production.",
+        "my": "Swagger UI ကို အကောင့်ဝင်သူများ/အတွင်းပိုင်းသာ ကန့်သတ်ပါ သို့မဟုတ် production တွင် ပိတ်ပါ။"
+      },
+      "mechanism": {
+        "en": "Public Swagger UI reveals API routes, parameters and models.",
+        "my": "Swagger UI က API route၊ parameter နှင့် model များကို လူတိုင်းမြင်စေသည်။"
+      },
+      "attackScenario": {
+        "en": "An observed clue may give an attacker additional information or reduce a defensive control, but impact depends on the route, environment, and other controls. Validate safely before treating it as a confirmed issue.",
+        "my": "တွေ့ရှိသော clue သည် တိုက်ခိုက်သူအား အချက်အလက်ပိုပေးနိုင်သော်လည်း impact သည် route၊ environment နှင့် အခြား control များပေါ်မူတည်သည်။ Confirmed issue ဟု မသတ်မှတ်မီ လုံခြုံစွာ validate လုပ်ပါ။"
+      },
+      "title": {
+        "en": "Swagger UI/spec exposed",
+        "my": "Swagger UI/Spec ပေါ်နေခြင်း"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm the target, route, environment, and evidence are in approved scope.",
+          "Review the relevant code/configuration and identify the authoritative control layer.",
+          "Apply a minimal reversible fix and observe expected application behavior.",
+          "Document the change, deploy through normal review, and re-check the evidence."
+        ],
+        "my": [
+          "Target၊ route၊ environment နှင့် evidence သည် ခွင့်ပြုထားသော scope ထဲရှိကြောင်း အတည်ပြုပါ။",
+          "သက်ဆိုင်ရာ code/configuration နှင့် အဓိက control layer ကို review လုပ်ပါ။",
+          "ပြန်လည်ဖျက်နိုင်သော အနည်းဆုံး fix ထည့်ပြီး application behavior ကို စောင့်ကြည့်ပါ။",
+          "Change ကို မှတ်တမ်းတင်၊ ပုံမှန် review ဖြင့် deploy လုပ်ပြီး evidence ကို ပြန်စစ်ပါ။"
+        ]
+      },
+      "verificationSteps": {
+        "en": [
+          "Save the original evidence and the exact remediation change.",
+          "Check normal, error, redirect, and relevant authenticated paths where authorized.",
+          "Review logs/metrics for regressions and confirm no sensitive data was collected.",
+          "Re-run the bounded scanner and manually review the updated result."
+        ],
+        "my": [
+          "Original evidence နှင့် remediation change အတိအကျကို သိမ်းပါ။",
+          "ခွင့်ပြုထားပါက normal၊ error၊ redirect နှင့် authenticated path များကို စစ်ပါ။",
+          "Regression များအတွက် logs/metrics ကို review လုပ်ပြီး sensitive data မစုဆောင်းကြောင်း စစ်ပါ။",
+          "Bounded scanner ပြန် run ပြီး result အသစ်ကို manual review လုပ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "This is a bounded heuristic or configuration observation. Confirm the route, environment, effective response, and application context before prioritizing it.",
+        "my": "ဤသည် bounded heuristic သို့မဟုတ် configuration observation ဖြစ်သည်။ Priority မပေးမီ route၊ environment၊ effective response နှင့် application context ကို အတည်ပြုပါ။"
+      },
+      "rootCause": {
+        "en": "Public Swagger UI reveals API routes, parameters and models.",
+        "my": "Swagger UI က API route၊ parameter နှင့် model များကို လူတိုင်းမြင်စေသည်။"
+      },
+      "impact": {
+        "en": "Public Swagger UI reveals API routes, parameters and models.",
+        "my": "Swagger UI က API route၊ parameter နှင့် model များကို လူတိုင်းမြင်စေသည်။"
+      },
+      "references": [
+        "OWASP Application Security Verification Standard",
+        "OWASP Testing Guide"
+      ],
+      "severity": "medium",
+      "priority": "P2",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Confirm the evidence, affected route, environment, build, and authoritative configuration owner."
+        ],
+        "my": [
+          "Evidence၊ affected route၊ environment၊ build နှင့် authoritative config owner ကို အတည်ပြုပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Restrict Swagger UI to authenticated/internal access or disable in production."
+        ],
+        "my": [
+          "Swagger UI ကို အကောင့်ဝင်သူများ/အတွင်းပိုင်းသာ ကန့်သတ်ပါ သို့မဟုတ် production တွင် ပိတ်ပါ။"
+        ]
+      },
+      "relatedFindings": [
+        "manual-context-review"
+      ]
+    },
+    {
+      "id": "openapi-spec-exposed",
+      "commonMistakes": {
+        "en": [
+          "Treating a heuristic finding as confirmed vulnerability without reviewing evidence",
+          "Fixing only one deployment layer while another layer rewrites the response",
+          "Changing security behavior without a rollback or monitoring plan",
+          "Not recording the exact route, environment, and build version tested"
+        ],
+        "my": [
+          "Heuristic finding ကို evidence မစစ်ဘဲ confirmed vulnerability ဟု ယူဆခြင်း",
+          "Response ကို ပြန်ရေးသော deployment layer တစ်ခုကို မပြင်ခြင်း",
+          "Rollback/monitoring plan မရှိဘဲ security behavior ပြောင်းခြင်း",
+          "စစ်ထားသော route၊ environment နှင့် build version ကို မမှတ်တမ်းတင်ခြင်း"
+        ]
+      },
+      "stacks": {
+        "Express": {
+          "file": "the middleware/route named in the evidence",
+          "before": "Observed issue",
+          "after": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+          "deploy": "Apply changes and redeploy/reload for Express.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Express configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "file": "the controller/middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+          "deploy": "Apply changes and redeploy/reload for Laravel.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "file": "the VirtualHost/location serving the evidence",
+          "before": "Observed issue",
+          "after": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+          "deploy": "Apply changes and redeploy/reload for Apache.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Apache configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Next.js": {
+          "file": "the route handler or middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+          "deploy": "Apply changes and redeploy/reload for Next.js.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "file": "the server/location block serving the evidence",
+          "before": "Observed issue",
+          "after": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+          "deploy": "Apply changes and redeploy/reload for Nginx.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Nginx configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "file": "the Edge Function, policy, or project setting named in the evidence",
+          "before": "Observed issue",
+          "after": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+          "deploy": "Apply changes and redeploy/reload for Supabase.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Supabase configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      },
+      "whereToFix": {
+        "en": "Serve the spec only to authenticated users; remove internal/admin routes from public specs.",
+        "my": "Spec ကို အကောင့်ဝင်သူများသာ ပေးပါ၊ internal/admin route များကို public spec မှ ဖယ်ပါ။"
+      },
+      "mechanism": {
+        "en": "A public OpenAPI document maps the whole API surface for attackers.",
+        "my": "OpenAPI document က API တစ်ခုလုံး၏ မြေပုံကို တိုက်ခိုက်သူအား ပေးသည်။"
+      },
+      "attackScenario": {
+        "en": "An observed clue may give an attacker additional information or reduce a defensive control, but impact depends on the route, environment, and other controls. Validate safely before treating it as a confirmed issue.",
+        "my": "တွေ့ရှိသော clue သည် တိုက်ခိုက်သူအား အချက်အလက်ပိုပေးနိုင်သော်လည်း impact သည် route၊ environment နှင့် အခြား control များပေါ်မူတည်သည်။ Confirmed issue ဟု မသတ်မှတ်မီ လုံခြုံစွာ validate လုပ်ပါ။"
+      },
+      "title": {
+        "en": "OpenAPI spec exposed",
+        "my": "OpenAPI Spec ပေါ်နေခြင်း"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm the target, route, environment, and evidence are in approved scope.",
+          "Review the relevant code/configuration and identify the authoritative control layer.",
+          "Apply a minimal reversible fix and observe expected application behavior.",
+          "Document the change, deploy through normal review, and re-check the evidence."
+        ],
+        "my": [
+          "Target၊ route၊ environment နှင့် evidence သည် ခွင့်ပြုထားသော scope ထဲရှိကြောင်း အတည်ပြုပါ။",
+          "သက်ဆိုင်ရာ code/configuration နှင့် အဓိက control layer ကို review လုပ်ပါ။",
+          "ပြန်လည်ဖျက်နိုင်သော အနည်းဆုံး fix ထည့်ပြီး application behavior ကို စောင့်ကြည့်ပါ။",
+          "Change ကို မှတ်တမ်းတင်၊ ပုံမှန် review ဖြင့် deploy လုပ်ပြီး evidence ကို ပြန်စစ်ပါ။"
+        ]
+      },
+      "verificationSteps": {
+        "en": [
+          "Save the original evidence and the exact remediation change.",
+          "Check normal, error, redirect, and relevant authenticated paths where authorized.",
+          "Review logs/metrics for regressions and confirm no sensitive data was collected.",
+          "Re-run the bounded scanner and manually review the updated result."
+        ],
+        "my": [
+          "Original evidence နှင့် remediation change အတိအကျကို သိမ်းပါ။",
+          "ခွင့်ပြုထားပါက normal၊ error၊ redirect နှင့် authenticated path များကို စစ်ပါ။",
+          "Regression များအတွက် logs/metrics ကို review လုပ်ပြီး sensitive data မစုဆောင်းကြောင်း စစ်ပါ။",
+          "Bounded scanner ပြန် run ပြီး result အသစ်ကို manual review လုပ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "This is a bounded heuristic or configuration observation. Confirm the route, environment, effective response, and application context before prioritizing it.",
+        "my": "ဤသည် bounded heuristic သို့မဟုတ် configuration observation ဖြစ်သည်။ Priority မပေးမီ route၊ environment၊ effective response နှင့် application context ကို အတည်ပြုပါ။"
+      },
+      "rootCause": {
+        "en": "A public OpenAPI document maps the whole API surface for attackers.",
+        "my": "OpenAPI document က API တစ်ခုလုံး၏ မြေပုံကို တိုက်ခိုက်သူအား ပေးသည်။"
+      },
+      "impact": {
+        "en": "A public OpenAPI document maps the whole API surface for attackers.",
+        "my": "OpenAPI document က API တစ်ခုလုံး၏ မြေပုံကို တိုက်ခိုက်သူအား ပေးသည်။"
+      },
+      "references": [
+        "OWASP Application Security Verification Standard",
+        "OWASP Testing Guide"
+      ],
+      "severity": "low",
+      "priority": "P2",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Confirm the evidence, affected route, environment, build, and authoritative configuration owner."
+        ],
+        "my": [
+          "Evidence၊ affected route၊ environment၊ build နှင့် authoritative config owner ကို အတည်ပြုပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Serve the spec only to authenticated users; remove internal/admin routes from public specs."
+        ],
+        "my": [
+          "Spec ကို အကောင့်ဝင်သူများသာ ပေးပါ၊ internal/admin route များကို public spec မှ ဖယ်ပါ။"
+        ]
+      },
+      "relatedFindings": [
+        "manual-context-review"
+      ]
+    },
+    {
+      "id": "rate-limit-headers-missing",
+      "commonMistakes": {
+        "en": [
+          "Treating a heuristic finding as confirmed vulnerability without reviewing evidence",
+          "Fixing only one deployment layer while another layer rewrites the response",
+          "Changing security behavior without a rollback or monitoring plan",
+          "Not recording the exact route, environment, and build version tested"
+        ],
+        "my": [
+          "Heuristic finding ကို evidence မစစ်ဘဲ confirmed vulnerability ဟု ယူဆခြင်း",
+          "Response ကို ပြန်ရေးသော deployment layer တစ်ခုကို မပြင်ခြင်း",
+          "Rollback/monitoring plan မရှိဘဲ security behavior ပြောင်းခြင်း",
+          "စစ်ထားသော route၊ environment နှင့် build version ကို မမှတ်တမ်းတင်ခြင်း"
+        ]
+      },
+      "stacks": {
+        "Express": {
+          "file": "the middleware/route named in the evidence",
+          "before": "Observed issue",
+          "after": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+          "deploy": "Apply changes and redeploy/reload for Express.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Express configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "file": "the controller/middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+          "deploy": "Apply changes and redeploy/reload for Laravel.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "file": "the VirtualHost/location serving the evidence",
+          "before": "Observed issue",
+          "after": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+          "deploy": "Apply changes and redeploy/reload for Apache.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Apache configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Next.js": {
+          "file": "the route handler or middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+          "deploy": "Apply changes and redeploy/reload for Next.js.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "file": "the server/location block serving the evidence",
+          "before": "Observed issue",
+          "after": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+          "deploy": "Apply changes and redeploy/reload for Nginx.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Nginx configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "file": "the Edge Function, policy, or project setting named in the evidence",
+          "before": "Observed issue",
+          "after": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+          "deploy": "Apply changes and redeploy/reload for Supabase.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Supabase configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      },
+      "whereToFix": {
+        "en": "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429.",
+        "my": "Auth နှင့် ကုန်ကျများသော endpoint များတွင် rate limit သတ်မှတ်ပြီး 429 နှင့် RateLimit header ပြန်ပါ။"
+      },
+      "mechanism": {
+        "en": "No RateLimit/X-RateLimit headers observed; abuse throttling may be absent or invisible.",
+        "my": "RateLimit header မတွေ့ပါ၊ abuse ကန့်သတ်မှု မရှိခြင်း သို့မဟုတ် မမြင်ရခြင်း ဖြစ်နိုင်သည်။"
+      },
+      "attackScenario": {
+        "en": "An observed clue may give an attacker additional information or reduce a defensive control, but impact depends on the route, environment, and other controls. Validate safely before treating it as a confirmed issue.",
+        "my": "တွေ့ရှိသော clue သည် တိုက်ခိုက်သူအား အချက်အလက်ပိုပေးနိုင်သော်လည်း impact သည် route၊ environment နှင့် အခြား control များပေါ်မူတည်သည်။ Confirmed issue ဟု မသတ်မှတ်မီ လုံခြုံစွာ validate လုပ်ပါ။"
+      },
+      "title": {
+        "en": "Rate-limit headers missing",
+        "my": "Rate-limit Header မရှိခြင်း"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm the target, route, environment, and evidence are in approved scope.",
+          "Review the relevant code/configuration and identify the authoritative control layer.",
+          "Apply a minimal reversible fix and observe expected application behavior.",
+          "Document the change, deploy through normal review, and re-check the evidence."
+        ],
+        "my": [
+          "Target၊ route၊ environment နှင့် evidence သည် ခွင့်ပြုထားသော scope ထဲရှိကြောင်း အတည်ပြုပါ။",
+          "သက်ဆိုင်ရာ code/configuration နှင့် အဓိက control layer ကို review လုပ်ပါ။",
+          "ပြန်လည်ဖျက်နိုင်သော အနည်းဆုံး fix ထည့်ပြီး application behavior ကို စောင့်ကြည့်ပါ။",
+          "Change ကို မှတ်တမ်းတင်၊ ပုံမှန် review ဖြင့် deploy လုပ်ပြီး evidence ကို ပြန်စစ်ပါ။"
+        ]
+      },
+      "verificationSteps": {
+        "en": [
+          "Save the original evidence and the exact remediation change.",
+          "Check normal, error, redirect, and relevant authenticated paths where authorized.",
+          "Review logs/metrics for regressions and confirm no sensitive data was collected.",
+          "Re-run the bounded scanner and manually review the updated result."
+        ],
+        "my": [
+          "Original evidence နှင့် remediation change အတိအကျကို သိမ်းပါ။",
+          "ခွင့်ပြုထားပါက normal၊ error၊ redirect နှင့် authenticated path များကို စစ်ပါ။",
+          "Regression များအတွက် logs/metrics ကို review လုပ်ပြီး sensitive data မစုဆောင်းကြောင်း စစ်ပါ။",
+          "Bounded scanner ပြန် run ပြီး result အသစ်ကို manual review လုပ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "This is a bounded heuristic or configuration observation. Confirm the route, environment, effective response, and application context before prioritizing it.",
+        "my": "ဤသည် bounded heuristic သို့မဟုတ် configuration observation ဖြစ်သည်။ Priority မပေးမီ route၊ environment၊ effective response နှင့် application context ကို အတည်ပြုပါ။"
+      },
+      "rootCause": {
+        "en": "No RateLimit/X-RateLimit headers observed; abuse throttling may be absent or invisible.",
+        "my": "RateLimit header မတွေ့ပါ၊ abuse ကန့်သတ်မှု မရှိခြင်း သို့မဟုတ် မမြင်ရခြင်း ဖြစ်နိုင်သည်။"
+      },
+      "impact": {
+        "en": "No RateLimit/X-RateLimit headers observed; abuse throttling may be absent or invisible.",
+        "my": "RateLimit header မတွေ့ပါ၊ abuse ကန့်သတ်မှု မရှိခြင်း သို့မဟုတ် မမြင်ရခြင်း ဖြစ်နိုင်သည်။"
+      },
+      "references": [
+        "OWASP Application Security Verification Standard",
+        "OWASP Testing Guide"
+      ],
+      "severity": "low",
+      "priority": "P2",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Confirm the evidence, affected route, environment, build, and authoritative configuration owner."
+        ],
+        "my": [
+          "Evidence၊ affected route၊ environment၊ build နှင့် authoritative config owner ကို အတည်ပြုပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Enforce per-IP/account rate limits on auth and expensive endpoints and return RateLimit headers with 429."
+        ],
+        "my": [
+          "Auth နှင့် ကုန်ကျများသော endpoint များတွင် rate limit သတ်မှတ်ပြီး 429 နှင့် RateLimit header ပြန်ပါ။"
+        ]
+      },
+      "relatedFindings": [
+        "manual-context-review"
+      ]
+    },
+    {
+      "id": "cache-control-no-store-missing",
+      "commonMistakes": {
+        "en": [
+          "Treating a heuristic finding as confirmed vulnerability without reviewing evidence",
+          "Fixing only one deployment layer while another layer rewrites the response",
+          "Changing security behavior without a rollback or monitoring plan",
+          "Not recording the exact route, environment, and build version tested"
+        ],
+        "my": [
+          "Heuristic finding ကို evidence မစစ်ဘဲ confirmed vulnerability ဟု ယူဆခြင်း",
+          "Response ကို ပြန်ရေးသော deployment layer တစ်ခုကို မပြင်ခြင်း",
+          "Rollback/monitoring plan မရှိဘဲ security behavior ပြောင်းခြင်း",
+          "စစ်ထားသော route၊ environment နှင့် build version ကို မမှတ်တမ်းတင်ခြင်း"
+        ]
+      },
+      "stacks": {
+        "Express": {
+          "file": "the middleware/route named in the evidence",
+          "before": "Observed issue",
+          "after": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+          "deploy": "Apply changes and redeploy/reload for Express.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Express configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "file": "the controller/middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+          "deploy": "Apply changes and redeploy/reload for Laravel.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "file": "the VirtualHost/location serving the evidence",
+          "before": "Observed issue",
+          "after": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+          "deploy": "Apply changes and redeploy/reload for Apache.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Apache configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Next.js": {
+          "file": "the route handler or middleware named in the evidence",
+          "before": "Observed issue",
+          "after": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+          "deploy": "Apply changes and redeploy/reload for Next.js.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "file": "the server/location block serving the evidence",
+          "before": "Observed issue",
+          "after": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+          "deploy": "Apply changes and redeploy/reload for Nginx.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Nginx configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "file": "the Edge Function, policy, or project setting named in the evidence",
+          "before": "Observed issue",
+          "after": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+          "deploy": "Apply changes and redeploy/reload for Supabase.",
+          "verify": "Re-scan with Codexa Scanner and confirm the finding is gone.",
+          "location": "the exact route/config line identified during evidence review",
+          "rollback": "Restore the previous reviewed Supabase configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      },
+      "whereToFix": {
+        "en": "Send Cache-Control: no-store on authenticated/sensitive responses.",
+        "my": "အကောင့်ဝင်/sensitive response များတွင် Cache-Control: no-store ထည့်ပါ။"
+      },
+      "mechanism": {
+        "en": "Sensitive responses may be cached by browsers/proxies without no-store.",
+        "my": "no-store မရှိလျှင် sensitive response များကို browser/proxy cache သိမ်းနိုင်သည်။"
+      },
+      "attackScenario": {
+        "en": "An observed clue may give an attacker additional information or reduce a defensive control, but impact depends on the route, environment, and other controls. Validate safely before treating it as a confirmed issue.",
+        "my": "တွေ့ရှိသော clue သည် တိုက်ခိုက်သူအား အချက်အလက်ပိုပေးနိုင်သော်လည်း impact သည် route၊ environment နှင့် အခြား control များပေါ်မူတည်သည်။ Confirmed issue ဟု မသတ်မှတ်မီ လုံခြုံစွာ validate လုပ်ပါ။"
+      },
+      "title": {
+        "en": "Cache-Control no-store missing",
+        "my": "Cache-Control no-store မရှိခြင်း"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm the target, route, environment, and evidence are in approved scope.",
+          "Review the relevant code/configuration and identify the authoritative control layer.",
+          "Apply a minimal reversible fix and observe expected application behavior.",
+          "Document the change, deploy through normal review, and re-check the evidence."
+        ],
+        "my": [
+          "Target၊ route၊ environment နှင့် evidence သည် ခွင့်ပြုထားသော scope ထဲရှိကြောင်း အတည်ပြုပါ။",
+          "သက်ဆိုင်ရာ code/configuration နှင့် အဓိက control layer ကို review လုပ်ပါ။",
+          "ပြန်လည်ဖျက်နိုင်သော အနည်းဆုံး fix ထည့်ပြီး application behavior ကို စောင့်ကြည့်ပါ။",
+          "Change ကို မှတ်တမ်းတင်၊ ပုံမှန် review ဖြင့် deploy လုပ်ပြီး evidence ကို ပြန်စစ်ပါ။"
+        ]
+      },
+      "verificationSteps": {
+        "en": [
+          "Save the original evidence and the exact remediation change.",
+          "Check normal, error, redirect, and relevant authenticated paths where authorized.",
+          "Review logs/metrics for regressions and confirm no sensitive data was collected.",
+          "Re-run the bounded scanner and manually review the updated result."
+        ],
+        "my": [
+          "Original evidence နှင့် remediation change အတိအကျကို သိမ်းပါ။",
+          "ခွင့်ပြုထားပါက normal၊ error၊ redirect နှင့် authenticated path များကို စစ်ပါ။",
+          "Regression များအတွက် logs/metrics ကို review လုပ်ပြီး sensitive data မစုဆောင်းကြောင်း စစ်ပါ။",
+          "Bounded scanner ပြန် run ပြီး result အသစ်ကို manual review လုပ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "This is a bounded heuristic or configuration observation. Confirm the route, environment, effective response, and application context before prioritizing it.",
+        "my": "ဤသည် bounded heuristic သို့မဟုတ် configuration observation ဖြစ်သည်။ Priority မပေးမီ route၊ environment၊ effective response နှင့် application context ကို အတည်ပြုပါ။"
+      },
+      "rootCause": {
+        "en": "Sensitive responses may be cached by browsers/proxies without no-store.",
+        "my": "no-store မရှိလျှင် sensitive response များကို browser/proxy cache သိမ်းနိုင်သည်။"
+      },
+      "impact": {
+        "en": "Sensitive responses may be cached by browsers/proxies without no-store.",
+        "my": "no-store မရှိလျှင် sensitive response များကို browser/proxy cache သိမ်းနိုင်သည်။"
+      },
+      "references": [
+        "OWASP Application Security Verification Standard",
+        "OWASP Testing Guide"
+      ],
+      "severity": "low",
+      "priority": "P2",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Confirm the evidence, affected route, environment, build, and authoritative configuration owner."
+        ],
+        "my": [
+          "Evidence၊ affected route၊ environment၊ build နှင့် authoritative config owner ကို အတည်ပြုပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Send Cache-Control: no-store on authenticated/sensitive responses."
+        ],
+        "my": [
+          "အကောင့်ဝင်/sensitive response များတွင် Cache-Control: no-store ထည့်ပါ။"
+        ]
+      },
+      "relatedFindings": [
+        "manual-context-review"
+      ]
     }
   ],
   "stacks": [
