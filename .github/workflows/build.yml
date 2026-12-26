@@ -153,26 +153,15 @@ jobs:
           if-no-files-found: error
 
   macos-dmg:
-    # TEMPORARILY DISABLED ENTIRELY (2026-12-25): macOS runners were
-    # cancelled repeatedly — amd64 twice (run #182 attempts 1+2), then
-    # arm64 twice (run #185 attempts 1+2) — blocking the v1.6.0 release.
-    # Smith chose to ship Windows+Linux only for v1.6.0; macOS DMGs
-    # (both archs) come back in a later release. To re-enable:
-    #   1. delete the `if: false` line below,
-    #   2. uncomment the amd64 matrix entry,
-    #   3. add macos-dmg back to the `needs:` of checksums and release.
-    # Checksums/SLSA/release already collect *.dmg generically and are
-    # glob-safe when no DMG is present.
-    if: false
     name: macOS DMG (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # - arch: amd64
-          #   runner: macos-15
-          #   wails_platform: darwin/amd64
+          - arch: amd64
+            runner: macos-15
+            wails_platform: darwin/amd64
           - arch: arm64
             runner: macos-15
             wails_platform: darwin/arm64
@@ -223,9 +212,7 @@ jobs:
   checksums:
     name: Generate SHA256 Checksums
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
-    # macos-dmg temporarily disabled (see that job) — re-add to needs
-    # when re-enabling it.
-    needs: [linux-deb, windows-exe]
+    needs: [linux-deb, windows-exe, macos-dmg]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -290,9 +277,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
-    # macos-dmg temporarily disabled (see that job) — re-add to needs
-    # when re-enabling it.
-    needs: [linux-deb, windows-exe, checksums, security]
+    needs: [linux-deb, windows-exe, macos-dmg, checksums, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write
