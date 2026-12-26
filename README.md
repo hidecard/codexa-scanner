@@ -71,8 +71,8 @@ GitHub Actions (`.github/workflows/build.yml`) runs on pushes to `main`, pull re
 - **Permissions:** least-privilege by default (`contents: read`); only the tag-release job is granted `contents: write`.
 - **Linux (`ubuntu-22.04`):** builds the app, runs `go test -race ./...` and `go vet ./...`, and packages `CodexaScanner_1.6.0_amd64.deb`.
 - **Windows (`windows-latest`):** builds portable `CodexaScanner.exe` and runs `go test ./...` and `go vet ./...`.
-- **macOS:** **temporarily unavailable** — both the Apple Silicon (`arm64`) and Intel (`amd64`) DMGs are paused for v1.6.0 (repeated CI runner cancellations, 2026-12-25) and will be added back in a later release. v1.6.0 ships Windows + Linux only.
-- **Release (tag `v1.6.0` / `v*`):** attaches `.deb` and `.exe` assets (`.dmg` assets return when the macOS job is re-enabled), `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
+- **macOS:** builds Apple Silicon (`arm64`) and Intel (`amd64`) DMGs. (v1.6.0 shipped Windows + Linux only after repeated CI runner cancellations on 2026-12-25; the macOS job was re-enabled after that release.)
+- **Release (tag `v1.6.0` / `v*`):** attaches `.deb`, `.exe` and `.dmg` assets, `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
 
 When available, the macOS DMGs are unsigned and not notarized. On a clean Mac, open the DMG, drag **CodexaScanner.app** to **Applications**, then use **Open** from the Finder context menu the first time if Gatekeeper blocks the unsigned app.
 
