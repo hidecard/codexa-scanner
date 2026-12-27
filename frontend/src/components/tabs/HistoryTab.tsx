@@ -1,6 +1,17 @@
-import React from 'react';
-import { ExportJSON, ExportPDF } from '../../../wailsjs/go/main/App';
+import React, { useMemo, useState } from 'react';
+import { ExportJSON, ExportPDF, ExportText } from '../../../wailsjs/go/main/App';
 import { main } from '../../../wailsjs/go/models';
+import {
+  areAllVisibleSelected,
+  buildBulkHistoryCSV,
+  buildBulkHistoryJSON,
+  filterAndSortHistoryEntries,
+  parseHistoryEntryMeta,
+  selectAllVisibleToggleIds,
+  type HistoryGradeFilter,
+  type HistorySeverityFilter,
+  type HistorySortOrder,
+} from '../../lib/historyFilter';
 import { ActiveTab } from '../../lib/nav';
 import { EmptyState, SkeletonRows, Spinner } from '../ui';
 
@@ -31,6 +42,28 @@ export interface HistoryTabProps {
 }
 
 export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryResult, handleClearHistory, handleDeleteHistoryEntry, historyEntries, historyError, historySearch, historyTarget, historyTypeFilter, isHistoryBusy, portDiff, refreshHistory, runSnapshotCompare, runWebAuditDiff, selectedHistoryEntries, selectedHistoryIds, setHistorySearch, setHistoryTarget, setHistoryTypeFilter, snapshotDiff, toggleHistorySelection, webAuditDiff }: HistoryTabProps) {
+  const [gradeFilter, setGradeFilter] = useState<HistoryGradeFilter>('all');
+  const [severityFilter, setSeverityFilter] = useState<HistorySeverityFilter>('all');
+  const [sortOrder, setSortOrder] = useState<HistorySortOrder>('newest');
+  // Instant client-side narrowing of the loaded entries; Refresh / Search
+  // still re-queries the backend by target text and scan type.
+  const visibleEntries = useMemo(
+    () => filterAndSortHistoryEntries(historyEntries, { query: historySearch, scanType: historyTypeFilter, grade: gradeFilter, severity: severityFilter }, sortOrder),
+    [historyEntries, historySearch, historyTypeFilter, gradeFilter, severityFilter, sortOrder],
+  );
+  const visibleIds = visibleEntries.map((entry) => entry.id);
+  const allVisibleSelected = areAllVisibleSelected(selectedHistoryIds, visibleIds);
+  const selectedVisibleCount = visibleIds.filter((id) => selectedHistoryIds.includes(id)).length;
+  const toggleSelectAllVisible = () => {
+    for (const id of selectAllVisibleToggleIds(selectedHistoryIds, visibleIds)) toggleHistorySelection(id);
+  };
+  const clearFilters = () => {
+    setHistorySearch('');
+    setHistoryTypeFilter('all');
+    setGradeFilter('all');
+    setSeverityFilter('all');
+    setSortOrder('newest');
+  };
   return (
     <>
       {activeTab === 'history' && (
@@ -39,8 +72,8 @@ export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryRes
             <p className="text-xs text-slate-400">Scan results are stored locally in the operating system's user configuration folder (up to 2,000 entries). Targets/results are saved with bounded redaction (credentials, sensitive URL query/fragments, and sensitive keys); review before sharing.</p>
             {historyError && <p role="alert" className="rounded-lg border border-rose-800 bg-rose-950/50 px-3 py-2 text-xs text-rose-300">{historyError}</p>}
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <input value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder="Search targetâ€¦" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
-              <select value={historyTypeFilter} onChange={(e) => setHistoryTypeFilter(e.target.value as typeof historyTypeFilter)} className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+              <input value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder="Search target or type…" aria-label="Search history by target or type" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+              <select value={historyTypeFilter} onChange={(e) => setHistoryTypeFilter(e.target.value as typeof historyTypeFilter)} aria-label="Scan type filter" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                 <option value="all">All types</option>
                 <option value="port">port</option>
                 <option value="http">http</option>
@@ -54,6 +87,38 @@ export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryRes
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => void refreshHistory()} disabled={isHistoryBusy} className="min-h-11 flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold transition hover:bg-emerald-500 disabled:bg-slate-700">{isHistoryBusy ? <Spinner label="Loading…" /> : 'Refresh / Search'}</button>
               </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <select value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value as HistoryGradeFilter)} aria-label="Grade filter" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                <option value="all">All grades · Grade အားလုံး</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+                <option value="F">F</option>
+              </select>
+              <select value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value as HistorySeverityFilter)} aria-label="Severity filter" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                <option value="all">All severities · Severity အားလုံး</option>
+                <option value="critical">Critical</option>
+                <option value="high">High or worse · High အထက်</option>
+                <option value="medium">Medium or worse · Medium အထက်</option>
+                <option value="low">Low or worse · Low အထက်</option>
+                <option value="info">Info or worse · Info အထက်</option>
+              </select>
+              <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as HistorySortOrder)} aria-label="Sort history by date" className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                <option value="newest">Newest first · အသစ်ဆုံး အရင်</option>
+                <option value="oldest">Oldest first · အဟောင်းဆုံး အရင်</option>
+              </select>
+              <button onClick={clearFilters} className="min-h-11 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold">Clear filters · စစ်ထုတ်မှု ရှင်းရန်</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold">
+                <input type="checkbox" checked={allVisibleSelected} disabled={!visibleEntries.length} onChange={toggleSelectAllVisible} ref={(el) => { if (el) el.indeterminate = !allVisibleSelected && selectedVisibleCount > 0; }} className="accent-sky-500" aria-label="Select all visible history entries" />
+                Select all visible ({visibleEntries.length}) · မြင်ရသမျှ ရွေးရန်
+              </label>
+              <button onClick={() => void ExportJSON('scan_history_selected.json', buildBulkHistoryJSON(selectedHistoryEntries))} disabled={!selectedHistoryEntries.length} className="min-h-10 rounded-lg border border-sky-800 bg-sky-950/40 px-3 py-2 text-xs font-semibold text-sky-300 disabled:opacity-40">Export Selected JSON ({selectedHistoryEntries.length}) · ရွေးထားသည်များ JSON ထုတ်ရန်</button>
+              <button onClick={() => void ExportText('scan_history_selected.csv', buildBulkHistoryCSV(selectedHistoryEntries), 'CSV Files (*.csv)', '*.csv')} disabled={!selectedHistoryEntries.length} className="min-h-10 rounded-lg border border-sky-800 bg-sky-950/40 px-3 py-2 text-xs font-semibold text-sky-300 disabled:opacity-40">Export Selected CSV ({selectedHistoryEntries.length}) · ရွေးထားသည်များ CSV ထုတ်ရန်</button>
+              <span className="text-[11px] text-slate-500">Showing {visibleEntries.length} of {historyEntries.length} loaded · {selectedHistoryIds.length} selected · ပြသနေသည် {visibleEntries.length}/{historyEntries.length}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               <button onClick={() => void runSnapshotCompare()} disabled={isHistoryBusy || selectedHistoryIds.length !== 2} className="min-h-10 rounded-lg border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-300 disabled:opacity-40">Compare Selected Snapshots ({selectedHistoryIds.length}/2)</button>
@@ -88,13 +153,17 @@ export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryRes
             </div>
           )}
           <div className="space-y-2">
-            {isHistoryBusy && historyEntries.length === 0 ? <SkeletonRows rows={4} /> : !isHistoryBusy && historyEntries.length === 0 ? (
+            {isHistoryBusy && historyEntries.length === 0 ? <SkeletonRows rows={4} /> : !isHistoryBusy && visibleEntries.length === 0 ? (
               <EmptyState icon="history" title="No history records match the current search/filter." hint="Run a port scan or Web Audit, or clear the search and filters to see stored results." />
-            ) : historyEntries.map((entry) => (
+            ) : visibleEntries.map((entry) => {
+              const meta = parseHistoryEntryMeta(entry);
+              return (
               <details key={entry.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
                 <summary className="cursor-pointer break-all text-xs leading-relaxed">
                   <input type="checkbox" checked={selectedHistoryIds.includes(entry.id)} onChange={() => toggleHistorySelection(entry.id)} onClick={(event) => event.stopPropagation()} className="mr-2 accent-sky-500" aria-label={`Select ${entry.target} for engagement report`} />
                   <span className="mr-2 rounded bg-slate-800 px-2 py-1 text-emerald-300">{entry.scanType}</span>{entry.target}
+                  {meta.worstGrade && <span className="ml-2 rounded border border-amber-800 bg-amber-950/40 px-2 py-0.5 text-amber-300">Grade {meta.worstGrade}{meta.maxRiskScore !== null ? ` · Risk ${meta.maxRiskScore}/100` : ''}</span>}
+                  {meta.maxSeverity && <span className="ml-2 rounded border border-rose-800 bg-rose-950/40 px-2 py-0.5 capitalize text-rose-300">{meta.maxSeverity} · {meta.findingCount} finding{meta.findingCount === 1 ? '' : 's'}</span>}
                   <span className="ml-3 text-slate-500">{new Date(entry.createdAt).toLocaleString()}</span>
                 </summary>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -103,7 +172,8 @@ export function HistoryTab({ activeTab, exportEngagementReport, formatHistoryRes
                 </div>
                 <pre className="mt-3 whitespace-pre-wrap break-all rounded bg-slate-950 p-3 text-[10px] text-slate-300">{formatHistoryResult(entry.result)}</pre>
               </details>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

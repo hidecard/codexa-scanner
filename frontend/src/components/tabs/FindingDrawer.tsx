@@ -1,8 +1,68 @@
 import React from 'react';
 import { main } from '../../../wailsjs/go/models';
 import { GuideLang } from '../../lib/nav';
+import {
+  SEVERITY_FILTERS,
+  SeverityFilter,
+  SeverityLike,
+  countFindingsBySeverity,
+  filterFindingsBySeverity,
+  normalizeSeverity,
+  severityFilterLabel,
+} from '../../lib/severityFilter';
 import { LessonLink } from '../LessonLink';
 import { Icon } from '../ui';
+
+const SEVERITY_CHIP_ACTIVE: Record<SeverityFilter, string> = {
+  all: 'border-emerald-500 bg-emerald-600 text-white',
+  critical: 'border-rose-500 bg-rose-950/70 text-rose-200',
+  high: 'border-rose-700 bg-rose-950/50 text-rose-300',
+  medium: 'border-amber-600 bg-amber-950/60 text-amber-200',
+  low: 'border-sky-600 bg-sky-950/60 text-sky-200',
+  info: 'border-slate-400 bg-slate-700 text-slate-100',
+};
+
+export interface SeverityFilterChipsProps {
+  findings: readonly SeverityLike[];
+  lang: GuideLang;
+  onChange: (filter: SeverityFilter) => void;
+  value: SeverityFilter;
+}
+
+/**
+ * All / Critical / High / Medium / Low / Info chips with per-severity
+ * counts. Exported so any findings list (Web Audit results, report export)
+ * can reuse the exact same filter UI as the drawer.
+ */
+export function SeverityFilterChips({ findings, lang, onChange, value }: SeverityFilterChipsProps) {
+  const counts = countFindingsBySeverity(findings);
+  return (
+    <div
+      role="group"
+      aria-label={lang === 'my' ? 'ပြင်းထန်မှုအလိုက် စစ်ထုတ်ရန်' : 'Filter findings by severity'}
+      className="flex flex-wrap gap-1.5"
+    >
+      {SEVERITY_FILTERS.map((filter) => {
+        const active = value === filter;
+        return (
+          <button
+            key={filter}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(filter)}
+            className={`min-h-9 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+              active
+                ? SEVERITY_CHIP_ACTIVE[filter]
+                : 'border-slate-700 bg-slate-950/60 text-slate-300 hover:border-slate-500 hover:text-slate-100'
+            } ${!active && counts[filter] === 0 ? 'opacity-50' : ''}`}
+          >
+            {severityFilterLabel(filter, lang)} ({counts[filter]})
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export interface FindingDrawerProps {
   detectedTechStack: string;
@@ -28,6 +88,12 @@ export interface FindingDrawerProps {
 }
 
 export function FindingDrawer({ detectedTechStack, findingDrawerHistoryId, findingDrawerId, findingNotes, findingTags, guideList, guideText, handleSetFindingNote, handleSetFindingTag, lookupGuide, newNote, newTag, playbookLang, playbookStack, remediationKB, setFindingDrawerId, setNewNote, setNewTag, setPlaybookLang, setPlaybookStack }: FindingDrawerProps) {
+  // Severity filter for the related-findings list. Keyed by finding id so
+  // opening a different finding starts back at All without an effect.
+  const [severityState, setSeverityState] = React.useState<{ id: string | null; filter: SeverityFilter }>({ id: findingDrawerId, filter: 'all' });
+  if (severityState.id !== findingDrawerId) setSeverityState({ id: findingDrawerId, filter: 'all' });
+  const severityFilter: SeverityFilter = severityState.id === findingDrawerId ? severityState.filter : 'all';
+  const setSeverityFilter = (filter: SeverityFilter) => setSeverityState({ id: findingDrawerId, filter });
   return (
     <>
       {findingDrawerId && (() => {
@@ -101,7 +167,45 @@ export function FindingDrawer({ detectedTechStack, findingDrawerHistoryId, findi
                     ) : <p className="mt-2 text-xs text-slate-400">No stack-specific snippet available for this stack.</p>}
                   </section>
                   <section><h4 className="font-semibold text-emerald-300">Verification checklist</h4><ol className="mt-1 list-decimal pl-5 text-slate-300">{guideList(g,'verificationSteps').map((x:string,i:number)=><li key={i}>{x}</li>)}</ol></section>
-                  {!!g.relatedFindings?.length && <section><h4 className="font-semibold text-emerald-300">Related finding IDs</h4><div className="mt-1 flex flex-wrap gap-1">{g.relatedFindings.map((x:string)=><span key={x} className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300">{x}</span>)}</div></section>}
+                  {!!g.relatedFindings?.length && (() => {
+                    const related = (g.relatedFindings as string[]).map((id: string) => {
+                      const guide = lookupGuide(id);
+                      return { id, severity: normalizeSeverity(guide?.severity), title: guide?.title };
+                    });
+                    const visibleRelated = filterFindingsBySeverity(related, severityFilter);
+                    return (
+                      <section>
+                        <h4 className="font-semibold text-emerald-300">{playbookLang === 'my' ? 'ဆက်စပ် finding များ' : 'Related finding IDs'}</h4>
+                        {related.length > 1 && (
+                          <div className="mt-2">
+                            <SeverityFilterChips findings={related} lang={playbookLang} value={severityFilter} onChange={setSeverityFilter} />
+                          </div>
+                        )}
+                        {visibleRelated.length ? (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {visibleRelated.map((x) => (
+                              <button
+                                key={x.id}
+                                type="button"
+                                title={x.title ? (playbookLang === 'my' ? (x.title.my || x.title.en) : (x.title.en || x.title.my)) : x.id}
+                                onClick={() => setFindingDrawerId(x.id)}
+                                className="flex min-h-9 items-center gap-1.5 rounded border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:border-emerald-700 hover:text-emerald-200"
+                              >
+                                <span>{x.id}</span>
+                                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-300">{severityFilterLabel(x.severity, playbookLang)}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-xs text-slate-400">
+                            {playbookLang === 'my'
+                              ? 'ဒီပြင်းထန်မှုအဆင့်မှာ ဆက်စပ် finding မရှိပါ။'
+                              : 'No related findings at this severity.'}
+                          </p>
+                        )}
+                      </section>
+                    );
+                  })()}
                   {!!g.references?.length && <section><h4 className="font-semibold text-emerald-300">Further reading</h4><ul className="mt-1 list-disc pl-5 text-slate-300">{g.references.map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></section>}
                 </div>
 )}

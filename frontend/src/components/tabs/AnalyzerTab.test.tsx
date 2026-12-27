@@ -192,7 +192,7 @@ describe('AnalyzerTab results', () => {
     expect(screen.getByText(/200 days remaining/)).toBeInTheDocument();
     expect(screen.getByText('Strict-Transport-Security')).toBeInTheDocument();
     expect(screen.getAllByText(/Missing: Content-Security-Policy/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Passive findings \(3\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Passive findings \(3 of 3\)/)).toBeInTheDocument();
     expect(screen.getByText(/Evidence: header absent/)).toBeInTheDocument();
 
     // Resource inspectors: found security.txt, missing robots.txt.

@@ -6,6 +6,8 @@ import { verificationCommands } from '../../lib/verification';
 import { ActiveTab } from '../../lib/nav';
 import { ScanProfileId, WEB_AUDIT_PRESETS, matchWebAuditPreset } from '../../lib/presets';
 import { ScanProfileSelector } from '../ScanProfileSelector';
+import { SeverityFilterChips } from './FindingDrawer';
+import { SeverityFilter, applySeverityFilterToResults, filterFindingsBySeverity } from '../../lib/severityFilter';
 
 export interface AnalyzerTabProps {
   activeTab: ActiveTab;
@@ -64,6 +66,9 @@ export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditH
     setHttpJitterMs(preset.httpJitterMs);
     setRequestTimeout(preset.requestTimeout);
   };
+  const [severityFilter, setSeverityFilter] = React.useState<SeverityFilter>('all');
+  const allFindings = httpResults.flatMap((res) => res.findings ?? []);
+  const exportResults = applySeverityFilterToResults(httpResults, severityFilter);
   const activePreset = WEB_AUDIT_PRESETS.find((p) => p.id === auditProfile);
   const profileSummary = activePreset
     ? `${activePreset.summaryEn} ${activePreset.summaryMy} Values stay editable below; editing switches to Custom · စိတ်ကြိုက်။ Timeout is shared with the Path Fuzzer.`
@@ -203,25 +208,25 @@ export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditH
               {httpResults.length > 0 && (
                 <>
                   <button
-                    onClick={() => ExportJSON('http_security_audit.json', JSON.stringify(httpResults))}
+                    onClick={() => ExportJSON('http_security_audit.json', JSON.stringify(exportResults))}
                     className="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold"
                   >
                     Export JSON
                   </button>
                   <button
-                    onClick={() => ExportText('http_security_audit.html', buildWebAuditHTML(httpResults), 'HTML Files (*.html)', '*.html')}
+                    onClick={() => ExportText('http_security_audit.html', buildWebAuditHTML(exportResults), 'HTML Files (*.html)', '*.html')}
                     className="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold"
                   >
                     Export HTML
                   </button>
                   <button
-                    onClick={() => ExportText('http_security_audit.md', buildWebAuditMarkdown(httpResults), 'Markdown Files (*.md)', '*.md')}
+                    onClick={() => ExportText('http_security_audit.md', buildWebAuditMarkdown(exportResults), 'Markdown Files (*.md)', '*.md')}
                     className="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold"
                   >
                     Export Markdown
                   </button>
                   <button
-                    onClick={() => ExportPDF('http_security_audit.pdf', JSON.stringify(httpResults))}
+                    onClick={() => ExportPDF('http_security_audit.pdf', JSON.stringify(exportResults))}
                     className="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold"
                   >
                     Export PDF
@@ -230,6 +235,13 @@ export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditH
               )}
             </div>
           </div>
+
+          {allFindings.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Filter findings by severity · ပြင်းထန်မှုအလိုက် စစ်ထုတ်ရန် (exports follow this filter)</div>
+              <SeverityFilterChips findings={allFindings} lang="en" value={severityFilter} onChange={setSeverityFilter} />
+            </div>
+          )}
 
           {/* Results Cards */}
           <div className="space-y-3">
@@ -259,7 +271,7 @@ export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditH
                 {res.error ? (
                   <>
                     <p className="text-rose-400 text-xs">{res.error}</p>
-                    {res.findings?.map((finding) => (
+                    {filterFindingsBySeverity(res.findings, severityFilter).map((finding) => (
                       <div key={finding.id} className={`rounded-lg border p-3 ${getSeverityColor(finding.severity)}`}>
                         <div className="flex items-center gap-2 text-xs font-bold uppercase">
                           <span>{finding.severity}</span><span>{finding.title}</span>
@@ -345,8 +357,8 @@ export function AnalyzerTab({ activeTab, allowPrivateHTTPTargets, buildWebAuditH
 
                     {res.findings?.length ? (
                       <div className="space-y-2 pt-1">
-                        <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Passive findings ({res.findings.length})</div>
-                        {res.findings.map((finding) => (
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Passive findings ({filterFindingsBySeverity(res.findings, severityFilter).length} of {res.findings.length})</div>
+                        {filterFindingsBySeverity(res.findings, severityFilter).map((finding) => (
                           <div key={finding.id} className={`rounded-lg border p-3 ${getSeverityColor(finding.severity)}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2 text-xs font-bold uppercase">
