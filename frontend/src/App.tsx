@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   StartPortScan,
   StopPortScan,
@@ -76,6 +76,8 @@ import { InspectorTab } from './components/tabs/InspectorTab';
 import { AboutTab } from './components/tabs/AboutTab';
 import { CveFeedTab } from './components/tabs/CveFeedTab';
 import { Icon, Spinner } from './components/ui';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
+import { GO_SEQUENCE_TIMEOUT_MS, resolveShortcut } from './lib/shortcuts';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -170,6 +172,8 @@ export default function App() {
   const [proxyURL, setProxyURL] = useState('');
   const [isPaused, setIsPaused] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const pendingGoAtRef = useRef(0);
   const [paletteQuery, setPaletteQuery] = useState('');
   const [remediationKB, setRemediationKB] = useState<any | null>(null);
   const [playbookLang, setPlaybookLang] = useState<GuideLang>('en');
@@ -363,15 +367,6 @@ export default function App() {
         setWorkspaces(ws || []);
       } catch {}
     })();
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCommandPaletteOpen(v => !v); setPaletteQuery(''); }
-      if (e.key === 'Escape') { setCommandPaletteOpen(false); setFindingDrawerId(null); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const togglePause = async () => {
@@ -1042,6 +1037,26 @@ ${rows || '<p>No results.</p>'}
     if (tab === 'workspaces' || tab === 'schedules') void loadWorkspaces();
   };
 
+  // Keyboard shortcuts: ? help dialog, Ctrl/Cmd+K palette, Esc close,
+  // Alt+1..9 and g-then-letter module navigation (see lib/shortcuts.ts).
+  // Plain-key shortcuts never fire while typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const pendingGo = Date.now() - pendingGoAtRef.current < GO_SEQUENCE_TIMEOUT_MS;
+      const action = resolveShortcut(e, { helpOpen: shortcutsOpen, paletteOpen: commandPaletteOpen, pendingGo });
+      if (pendingGo) pendingGoAtRef.current = 0;
+      if (!action) return;
+      if (action.type !== 'close') e.preventDefault();
+      if (action.type === 'toggle-palette') { setCommandPaletteOpen((v) => !v); setPaletteQuery(''); setShortcutsOpen(false); }
+      else if (action.type === 'toggle-help') { setShortcutsOpen((v) => !v); setCommandPaletteOpen(false); }
+      else if (action.type === 'close') { setShortcutsOpen(false); setCommandPaletteOpen(false); setFindingDrawerId(null); }
+      else if (action.type === 'arm-go') { pendingGoAtRef.current = Date.now(); }
+      else if (action.type === 'nav') { setShortcutsOpen(false); goTab(action.tab); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   return (
     <div className="app-shell min-h-screen w-full max-w-full overflow-x-clip font-sans lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       {/* Sidebar (desktop) / top bar + scrollable nav (phone) */}
@@ -1077,6 +1092,11 @@ ${rows || '<p>No results.</p>'}
             <Icon name="command" size={15} /> Command palette
             <span className="ml-auto flex gap-1"><span className="cx-kbd">Ctrl</span><span className="cx-kbd">K</span></span>
           </button>
+          <button type="button" onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)"
+            className="mt-2 flex w-full items-center gap-2.5 rounded-xl border border-slate-700/70 bg-slate-900/70 px-3 py-2.5 text-left text-[13px] text-slate-400 hover:border-emerald-700/60 hover:text-slate-200">
+            <Icon name="command" size={15} /> Keyboard shortcuts
+            <span className="ml-auto flex gap-1"><span className="cx-kbd">?</span></span>
+          </button>
           <p className="mt-4 text-center text-[11px] text-slate-500">Developed by{' '}
             <button type="button" onClick={() => BrowserOpenURL('https://arkaryan.net/')} className="min-h-0 text-emerald-400 underline underline-offset-2 hover:text-emerald-300">H!D3-C4rD</button>
           </p>
@@ -1094,6 +1114,10 @@ ${rows || '<p>No results.</p>'}
           <button type="button" onClick={() => setCommandPaletteOpen(true)} aria-label="Open command palette"
             className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-emerald-700/60 lg:hidden">
             <Icon name="command" size={14} /> <span className="cx-kbd">Ctrl K</span>
+          </button>
+          <button type="button" onClick={() => setShortcutsOpen(true)} aria-label="Open keyboard shortcuts"
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-emerald-700/60 lg:hidden">
+            <span className="cx-kbd">?</span>
           </button>
         </div>
       <main key={activeTab} className="cx-fade-in mx-auto w-full min-w-0 max-w-screen-2xl">
@@ -1121,6 +1145,7 @@ ${rows || '<p>No results.</p>'}
       <AssetTreeTab activeTab={activeTab} assetTreeExpanded={assetTreeExpanded} assetTreeNodes={assetTreeNodes} assetTreeQuery={assetTreeQuery} assetTreeSelected={assetTreeSelected} expandAllAssetTree={expandAllAssetTree} exportAssetTreeJSON={exportAssetTreeJSON} exportAssetTreePNG={exportAssetTreePNG} exportAssetTreeSVG={exportAssetTreeSVG} historyEntries={historyEntries} selectAssetTreeNode={selectAssetTreeNode} setAssetTreeExpanded={setAssetTreeExpanded} setAssetTreeQuery={setAssetTreeQuery} setFindingDrawerHistoryId={setFindingDrawerHistoryId} setFindingDrawerId={setFindingDrawerId} toggleAssetTreeNode={toggleAssetTreeNode} />
       <HistoryTab activeTab={activeTab} exportEngagementReport={exportEngagementReport} formatHistoryResult={formatHistoryResult} handleClearHistory={handleClearHistory} handleDeleteHistoryEntry={handleDeleteHistoryEntry} historyEntries={historyEntries} historyError={historyError} historySearch={historySearch} historyTarget={historyTarget} historyTypeFilter={historyTypeFilter} isHistoryBusy={isHistoryBusy} portDiff={portDiff} refreshHistory={refreshHistory} runSnapshotCompare={runSnapshotCompare} runWebAuditDiff={runWebAuditDiff} selectedHistoryEntries={selectedHistoryEntries} selectedHistoryIds={selectedHistoryIds} setHistorySearch={setHistorySearch} setHistoryTarget={setHistoryTarget} setHistoryTypeFilter={setHistoryTypeFilter} snapshotDiff={snapshotDiff} toggleHistorySelection={toggleHistorySelection} webAuditDiff={webAuditDiff} />
       <PlaybookTab activeTab={activeTab} detectedTechStack={detectedTechStack} guideText={guideText} playbookLang={playbookLang} playbookQuery={playbookQuery} remediationKB={remediationKB} setFindingDrawerId={setFindingDrawerId} setPlaybookLang={setPlaybookLang} setPlaybookQuery={setPlaybookQuery} setPlaybookStack={setPlaybookStack} />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <CommandPalette commandPaletteOpen={commandPaletteOpen} isPaused={isPaused} loadCVEFeed={loadCVEFeed} loadWorkspaces={loadWorkspaces} paletteQuery={paletteQuery} refreshHistory={refreshHistory} setActiveTab={setActiveTab} setCommandPaletteOpen={setCommandPaletteOpen} setPaletteQuery={setPaletteQuery} syncCVEFeed={syncCVEFeed} togglePause={togglePause} />
       <FindingDrawer detectedTechStack={detectedTechStack} findingDrawerHistoryId={findingDrawerHistoryId} findingDrawerId={findingDrawerId} findingNotes={findingNotes} findingTags={findingTags} guideList={guideList} guideText={guideText} handleSetFindingNote={handleSetFindingNote} handleSetFindingTag={handleSetFindingTag} lookupGuide={lookupGuide} newNote={newNote} newTag={newTag} playbookLang={playbookLang} playbookStack={playbookStack} remediationKB={remediationKB} setFindingDrawerId={setFindingDrawerId} setNewNote={setNewNote} setNewTag={setNewTag} setPlaybookLang={setPlaybookLang} setPlaybookStack={setPlaybookStack} />
       <WorkspacesTab activeTab={activeTab} formatHistoryResult={formatHistoryResult} handleAssignHistoryToWorkspace={handleAssignHistoryToWorkspace} handleCreateWorkspace={handleCreateWorkspace} handleDeleteWorkspace={handleDeleteWorkspace} historyEntries={historyEntries} newWorkspaceDesc={newWorkspaceDesc} newWorkspaceName={newWorkspaceName} selectedHistoryIds={selectedHistoryIds} selectedWorkspaceID={selectedWorkspaceID} setHistoryEntries={setHistoryEntries} setNewWorkspaceDesc={setNewWorkspaceDesc} setNewWorkspaceName={setNewWorkspaceName} setSelectedWorkspaceID={setSelectedWorkspaceID} toggleHistorySelection={toggleHistorySelection} workspaceError={workspaceError} workspaces={workspaces} />

@@ -62,7 +62,7 @@ vi.mock('../wailsjs/go/main/App', () => ({
   SyncLiveCVEFeed: vi.fn(),
   GetCachedCVEFeed: vi.fn(),
   GetHistoryDBPath: vi.fn(),
-  IsHistoryDBReady: vi.fn(), CheckForUpdates: vi.fn().mockResolvedValue({current:'1.6.1',latest:'1.6.1',updateAvailable:false,url:'',checkedAt:''}),
+  IsHistoryDBReady: vi.fn(), CheckForUpdates: vi.fn().mockResolvedValue({current:'1.7.0',latest:'1.7.0',updateAvailable:false,url:'',checkedAt:''}),
 }));
 
 vi.mock('../wailsjs/runtime/runtime', () => ({
@@ -114,8 +114,7 @@ describe('App Component - Critical Flows', () => {
       const historyTab = screen.getByText('History');
       fireEvent.click(historyTab);
       
-      // The select element is a combobox without a name
-      const typeFilter = screen.getByRole('combobox');
+      const typeFilter = screen.getByRole('combobox', { name: /scan type filter/i });
       expect(typeFilter).toBeInTheDocument();
     });
   });
