@@ -1,8 +1,8 @@
 # Codexa Scanner — Product & Engineering Todo
 
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-27
 Repository: `hidecard/codexa-scanner`
-Current baseline: Codexa Scanner v1.6.0 (auto-update check, pure-Go PDF export, scan presets, playbook 47 findings, dependency updates).
+Current baseline: Codexa Scanner v1.6.1 (macOS DMGs re-enabled amd64+arm64; v1.6.0 features: auto-update check, pure-Go PDF export, scan presets, playbook 47 findings).
 Status rule: `[x]` verified complete; `[ ]` not complete; `[~]` partial/in progress; `[=]` already exists and should not be reimplemented; `[-]` intentionally deferred/not required for the current release scope.
 
 ## Review policy
@@ -327,3 +327,4 @@ For each item, first check the current code and tests, decide whether the work i
 
 ---
 | 2026-12-25 | v1.6.0 updates | Completed locally. | Dependabot applied (wails 2.17.4, @types/react 19.3.4, typescript 7.1.2, vite 8.4.5; coverage-v8 branch stale/superseded), auto-update check, pure-Go PDF export (fpdf removed), Quick/Full/Stealth presets, playbook 41→47 bilingual entries + verified AtuThin links. | Push + tag v1.6.0 release; verify assets; real-device check. |
+| 2026-12-27 | v1.6.1 macOS DMGs back | Bump prep. | macOS DMG job re-enabled (amd64+arm64, CI #190 success on be19a38); version bumped 1.6.0→1.6.1. | Push + tag v1.6.1 release; verify 9 assets. |
