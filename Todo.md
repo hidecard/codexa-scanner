@@ -2,7 +2,8 @@
 
 Last reviewed: 2026-12-27
 Repository: `hidecard/codexa-scanner`
-Current baseline: Codexa Scanner v1.6.1 (macOS DMGs re-enabled amd64+arm64; v1.6.0 features: auto-update check, pure-Go PDF export, scan presets, playbook 47 findings).
+Current baseline: Codexa Scanner v1.7.0 (History search/filter/bulk export, keyboard shortcuts dialog, severity filter, playbook 53 findings; v1.6.1 macOS DMGs back).
+| 2026-12-27 | v1.7.0 feature batch | Completed locally. | History instant search + grade/severity filter + date sort + bulk JSON/CSV export; keyboard shortcuts help dialog (? / Alt+1..9 / g-letter, all 17 modules); severity filter chips in Web Audit + finding drawer + exports; playbook 47→53 bilingual findings + verified AtuThin links; vite 8.4.6 + @vitejs/plugin-react 6.4.0 (only stale Dependabot coverage-v8 branch remained, already applied). | Push + tag v1.7.0 release; verify 9 assets; real-device check. |
 Status rule: `[x]` verified complete; `[ ]` not complete; `[~]` partial/in progress; `[=]` already exists and should not be reimplemented; `[-]` intentionally deferred/not required for the current release scope.
 
 ## Review policy

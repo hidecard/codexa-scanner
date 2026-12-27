@@ -10,7 +10,7 @@ import (
 )
 
 // appVersion is the current release version; bump with each release.
-const appVersion = "1.6.1"
+const appVersion = "1.7.0"
 
 const updateCheckURL = "https://api.github.com/repos/hidecard/codexa-scanner/releases/latest"
 const updateCacheTTL = 24 * time.Hour

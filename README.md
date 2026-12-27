@@ -62,21 +62,21 @@ For development, run `wails dev` from the repository root after installing depen
 
 Start with the [User Guide](docs/user-guide.md). Feature-specific documentation is available for the [Port Scanner](docs/port-scanner.md), [Web Audit](docs/web-audit.md), [Headless CLI](docs/cli.md), [Subdomain Discovery](docs/subdomain-discovery.md), [Path Fuzzer](docs/path-fuzzer.md), [TLS Inspector](docs/tls-inspector.md), [DNS Intelligence](docs/dns-intelligence.md), [IP Information](docs/ip-information.md), and [History and Reports](docs/history-and-reports.md), plus the [Latest Threat & CVE Feed](docs/cve-feed.md) guide and the [Engagement Workflows](docs/engagement-workflows.md) guide. See a real [demo scan of atuthin.com](docs/demo-atuthin-scan.md) (owner-authorized, 2026-12-17). The complete documentation index is in [`docs/README.md`](docs/README.md).
 
-## CI artifacts and releases (v1.6.1)
+## CI artifacts and releases (v1.7.0)
 
-Version 1.6.1 brings back **macOS DMGs (Apple Silicon arm64 + Intel amd64)** after the v1.6.0 Windows+Linux-only release (CI runner cancellations). Version 1.6.0 highlights: **auto-update check** (GitHub latest release, banner + About, no auto-install), **pure-Go PDF report export** (no external PDF library), **Quick/Full/Stealth scan profile presets** for port scan + web audit, **playbook expanded to 47 bilingual findings** with AtuThin lesson links, and dependency updates (Wails 2.17.4, Vite 8.4.5, TypeScript 7.1.2). 
+Version 1.7.0 adds **History instant search + grade/severity filters + bulk JSON/CSV export**, a **keyboard shortcuts help dialog (`?` key, Alt+1..9, g-letter navigation)**, **finding severity filter chips** in Web Audit results, the finding drawer and report exports, and **playbook expanded to 53 bilingual findings** with verified AtuThin lesson links. Version 1.7.0 brought back macOS DMGs; 1.6.0 added auto-update check, pure-Go PDF export, and Quick/Full/Stealth scan presets.
 
 GitHub Actions (`.github/workflows/build.yml`) runs on pushes to `main`, pull requests, and version tags (`v*`).
 
 - **Permissions:** least-privilege by default (`contents: read`); only the tag-release job is granted `contents: write`.
-- **Linux (`ubuntu-22.04`):** builds the app, runs `go test -race ./...` and `go vet ./...`, and packages `CodexaScanner_1.6.1_amd64.deb`.
+- **Linux (`ubuntu-22.04`):** builds the app, runs `go test -race ./...` and `go vet ./...`, and packages `CodexaScanner_1.7.0_amd64.deb`.
 - **Windows (`windows-latest`):** builds portable `CodexaScanner.exe` and runs `go test ./...` and `go vet ./...`.
 - **macOS:** builds Apple Silicon (`arm64`) and Intel (`amd64`) DMGs. (v1.6.0 shipped Windows + Linux only after repeated CI runner cancellations on 2026-12-25; the macOS job was re-enabled after that release.)
-- **Release (tag `v1.6.1` / `v*`):** attaches `.deb`, `.exe` and `.dmg` assets, `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
+- **Release (tag `v1.7.0` / `v*`):** attaches `.deb`, `.exe` and `.dmg` assets, `SHA256SUMS.txt` with a keyless cosign signature bundle, CycloneDX SBOMs (Go + Node), and SLSA provenance to a GitHub Release with generated notes. A security job runs `govulncheck`, `npm audit`, and frontend tests on every push/PR.
 
 The macOS DMGs are unsigned and not notarized. On a clean Mac, open the DMG, drag **CodexaScanner.app** to **Applications**, then use **Open** from the Finder context menu the first time if Gatekeeper blocks the unsigned app.
 
-Frontend dependencies are pinned with a committed lockfile to reduce build drift. The `v1.6.1` release is available at https://github.com/hidecard/codexa-scanner/releases/tag/v1.6.1. Download build artifacts from the Actions run or the GitHub Release assets.  For clean-machine install/upgrade/uninstall and SQLite history data-retention verification steps, see [docs/release-verification.md](docs/release-verification.md).
+Frontend dependencies are pinned with a committed lockfile to reduce build drift. The `v1.7.0` release is available at https://github.com/hidecard/codexa-scanner/releases/tag/v1.7.0. Download build artifacts from the Actions run or the GitHub Release assets.  For clean-machine install/upgrade/uninstall and SQLite history data-retention verification steps, see [docs/release-verification.md](docs/release-verification.md).
 
 ## Repository topics
 
