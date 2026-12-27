@@ -1,6 +1,8 @@
 // AtuThin lesson links for playbook / finding-drawer entries.
 //
 // Every URL below was verified on 2026-12-18 against the live
+// (the six v1.7.0 playbook additions reuse these lessons; each reused URL
+// was re-verified with a HEAD request returning 200 on 2026-12-27)
 // https://www.atuthin.com/sitemap.xml (index of 5 sitemaps, 40,580 URLs)
 // and returned HTTP 200 to a HEAD request. Lesson titles are the titles
 // shown on the AtuThin course pages (Myanmar) with an English rendering.
@@ -159,6 +161,12 @@ export const LESSON_LINKS: Record<string, LessonLink> = {
   'rate-limit-headers-missing': LESSONS.securityHeaders,
   'cache-control-no-store-missing': LESSONS.securityHeaders,
   'generic-finding': LESSONS.webAppSecurityCourse,
+  'tls-weak-protocol-or-cipher': LESSONS.httpsTlsBasics,
+  'directory-listing-enabled': LESSONS.debugMode,
+  'verbose-error-stack-trace': LESSONS.infoDisclosure,
+  'attack-surface-third-party-scripts': LESSONS.cspPractical,
+  'dns-spf-missing': LESSONS.webAppSecurityCourse,
+  'dns-dmarc-missing': LESSONS.webAppSecurityCourse,
 };
 
 // Finding IDs are sometimes suffixed at scan time (e.g.

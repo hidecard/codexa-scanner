@@ -34,6 +34,13 @@ describe('AtuThin lesson links', () => {
     expect(lessonLinkForFinding('csp-missing')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/05-10/');
     expect(lessonLinkForFinding('jwt-alg-none')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/03-01/');
     expect(lessonLinkForFinding('tls-untrusted')?.url).toBe('https://www.atuthin.com/cryptography/06-05/');
+    // v1.7.0 playbook additions reuse verified lessons.
+    expect(lessonLinkForFinding('tls-weak-protocol-or-cipher')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/01-08/');
+    expect(lessonLinkForFinding('directory-listing-enabled')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/06-02/');
+    expect(lessonLinkForFinding('verbose-error-stack-trace')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/06-01/');
+    expect(lessonLinkForFinding('attack-surface-third-party-scripts')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/05-10/');
+    expect(lessonLinkForFinding('dns-spf-missing')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/');
+    expect(lessonLinkForFinding('dns-dmarc-missing')?.url).toBe('https://www.atuthin.com/webapplicationsecurity/');
   });
 
   it('resolves suffixed scan-time IDs by prefix, exact match winning', () => {
