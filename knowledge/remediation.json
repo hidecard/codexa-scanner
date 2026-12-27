@@ -7341,6 +7341,983 @@
       "relatedFindings": [
         "manual-context-review"
       ]
+    },
+    {
+      "id": "tls-weak-protocol-or-cipher",
+      "title": {
+        "en": "Weak TLS protocol or cipher accepted",
+        "my": "TLS protocol/cipher အားနည်းတာ လက်ခံထားခြင်း"
+      },
+      "mechanism": {
+        "en": "The server still negotiates TLS 1.0/1.1 or a weak cipher suite (for example RC4, 3DES, NULL or non-forward-secret CBC suites), so a network attacker may force a downgrade to cryptography that is no longer considered safe.",
+        "my": "Server က TLS 1.0/1.1 သို့မဟုတ် အားနည်းသော cipher suite (RC4, 3DES, NULL, forward secrecy မရှိသော CBC စသည်) ကို လက်ခံသေးသဖြင့် network တိုက်ခိုက်သူက လုံခြုံမှုမရှိတော့သော cryptography သို့ downgrade လုပ်နိုင်သည်။"
+      },
+      "rootCause": {
+        "en": "Legacy compatibility settings were left in the TLS configuration, or the terminating proxy/load balancer was never hardened after the certificate was installed.",
+        "my": "Legacy client အတွက် ထားခဲ့သော setting များ TLS configuration ထဲ ကျန်နေခြင်း၊ သို့မဟုတ် certificate တင်ပြီးနောက် TLS terminate လုပ်သော proxy/load balancer ကို မခိုင်မာအောင် မပြင်ခဲ့ခြင်းဖြစ်သည်။"
+      },
+      "impact": {
+        "en": "Downgrade and weak-cipher attacks can expose session cookies and credentials in transit, and compliance scans (PCI DSS and similar) fail endpoints that accept TLS below 1.2.",
+        "my": "Downgrade နှင့် weak-cipher တိုက်ခိုက်မှုများက session cookie နှင့် credential များကို လမ်းတွင် ပေါက်ကြားစေနိုင်ပြီး TLS 1.2 အောက် လက်ခံသော endpoint များသည် compliance scan (PCI DSS စသည်) ကျရှုံးသည်။"
+      },
+      "severity": "medium",
+      "priority": "P1",
+      "changeRisk": "medium",
+      "prerequisites": {
+        "en": [
+          "Confirm which layer terminates TLS (app, Nginx/Apache, CDN or load balancer) — fixing the wrong layer changes nothing.",
+          "Check client analytics for genuinely old clients before dropping TLS 1.0/1.1, and agree a cut-off date with the owner."
+        ],
+        "my": [
+          "TLS ကို မည်သည့် layer က terminate လုပ်သည်ကို အတည်ပြုပါ (app, Nginx/Apache, CDN သို့မဟုတ် load balancer) — layer မှားပြင်လျှင် ဘာမျှ မပြောင်းပါ။",
+          "TLS 1.0/1.1 မဖြုတ်မီ တကယ်ဟောင်းသော client ရှိ/မရှိ analytics စစ်ပြီး owner နှင့် cut-off ရက် သဘောတူပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Allow TLS 1.2 and TLS 1.3 only; prefer ECDHE+AEAD suites and server cipher preference.",
+          "Apply the change at every TLS terminator, including staging, admin and API hostnames, not only the main site.",
+          "Watch handshake-failure logs for a few days after the change to catch forgotten legacy integrations."
+        ],
+        "my": [
+          "TLS 1.2 နှင့် TLS 1.3 သာ ခွင့်ပြုပါ; ECDHE+AEAD suite များနှင့် server cipher preference ကို ဦးစားပေးပါ။",
+          "Main site သာမက staging, admin နှင့် API hostname အားလုံး၏ TLS terminator တိုင်းတွင် ပြင်ပါ။",
+          "ပြင်ပြီးနောက် ရက်အနည်းငယ် handshake-failure log ကို စောင့်ကြည့်ပြီး မေ့ကျန်သော legacy integration များကို ဖမ်းပါ။"
+        ]
+      },
+      "commonMistakes": {
+        "en": [
+          "Hardening the origin server while the CDN or load balancer in front still accepts TLS 1.0",
+          "Removing weak protocols but leaving RC4/3DES in the TLS 1.2 cipher list",
+          "Testing with a modern browser only, which never reveals that old protocols still work",
+          "Copying a cipher string from an old blog post without checking it against current guidance"
+        ],
+        "my": [
+          "Origin server ကို ခိုင်မာအောင်ပြင်ပြီး ရှေ့က CDN/load balancer က TLS 1.0 လက်ခံနေသေးခြင်း",
+          "Weak protocol ဖြုတ်ပြီး TLS 1.2 cipher list ထဲ RC4/3DES ကျန်နေခြင်း",
+          "Modern browser ဖြင့်သာ စစ်ခြင်း — protocol ဟောင်း အလုပ်လုပ်သေးကြောင်း မပေါ်ပါ",
+          "Blog ဟောင်းမှ cipher string ကို လက်ရှိ guidance နှင့် မတိုက်ဘဲ ကူးထည့်ခြင်း"
+        ]
+      },
+      "attackScenario": {
+        "en": "An attacker on the same network as a victim forces the connection down to TLS 1.0 or a weak cipher, then exploits known weaknesses in that old cryptography to read or alter traffic that the user believes is protected by HTTPS.",
+        "my": "Victim နှင့် network တူသော တိုက်ခိုက်သူက connection ကို TLS 1.0 သို့မဟုတ် weak cipher သို့ အတင်းချ၍ ထို cryptography ဟောင်း၏ သိရှိပြီး အားနည်းချက်များဖြင့် HTTPS ကာကွယ်ထားသည်ဟု user ထင်သော traffic ကို ဖတ်/ပြင်နိုင်သည်။"
+      },
+      "attackSteps": {
+        "en": [
+          "Probe the endpoint with old protocol versions and weak cipher suites to confirm what is accepted.",
+          "Position on the victim's network path (shared Wi-Fi, compromised router or ISP-level access).",
+          "Tamper with the handshake so client and server settle on the weakest mutually accepted option.",
+          "Exploit the weak cryptography to decrypt or modify the session traffic."
+        ],
+        "my": [
+          "Protocol အဟောင်းနှင့် weak cipher suite များဖြင့် endpoint ကို စမ်းပြီး လက်ခံသည်များကို အတည်ပြုပါ။",
+          "Victim ၏ network လမ်းကြောင်းတွင် နေရာယူပါ (shared Wi-Fi, router ထိခိုက်မှု သို့မဟုတ် ISP အဆင့်)။",
+          "Handshake ကို ပြင်၍ client/server နှစ်ဖက် လက်ခံသော အအားနည်းဆုံး option ကို ရွေးစေပါ။",
+          "Weak cryptography ကို အသုံးချ၍ session traffic ကို decrypt/modify လုပ်ပါ။"
+        ]
+      },
+      "whereToFix": {
+        "en": "At the layer that terminates TLS for the hostname in the evidence — reverse proxy, load balancer, CDN or the app server itself.",
+        "my": "Evidence ပါ hostname အတွက် TLS terminate လုပ်သော layer တွင် ပြင်ပါ — reverse proxy, load balancer, CDN သို့မဟုတ် app server ကိုယ်တိုင်ဖြစ်သည်။"
+      },
+      "verificationSteps": {
+        "en": [
+          "Confirm TLS 1.0 and TLS 1.1 handshakes are now rejected and TLS 1.2/1.3 still succeed.",
+          "Confirm no RC4, 3DES, NULL or export cipher is offered in the TLS 1.2 suite list.",
+          "Re-run the Codexa TLS probe and check the weak-protocol/weak-cipher warnings are gone.",
+          "Check handshake-failure logs and key user journeys (login, payment, API clients) for regressions."
+        ],
+        "my": [
+          "TLS 1.0/1.1 handshake ငြင်းပယ်ခံရပြီး TLS 1.2/1.3 အောင်မြင်သေးကြောင်း အတည်ပြုပါ။",
+          "TLS 1.2 suite list တွင် RC4, 3DES, NULL သို့မဟုတ် export cipher မရှိတော့ကြောင်း စစ်ပါ။",
+          "Codexa TLS probe ပြန် run ပြီး weak-protocol/weak-cipher warning ပျောက်ကြောင်း စစ်ပါ။",
+          "Handshake-failure log နှင့် အဓိက user journey (login, payment, API client) များတွင် regression စစ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "A probe can be answered by a CDN edge or a different virtual host than the one you manage. Confirm the certificate, SNI hostname and terminating layer in the evidence before changing configuration.",
+        "my": "Probe ကို သင်စီမံသော host မဟုတ်ဘဲ CDN edge သို့မဟုတ် virtual host အခြားတစ်ခုက ဖြေနိုင်သည်။ Configuration မပြင်မီ evidence ပါ certificate, SNI hostname နှင့် terminating layer ကို အတည်ပြုပါ။"
+      },
+      "references": [
+        "OWASP Transport Layer Security Cheat Sheet",
+        "RFC 8996 (Deprecating TLS 1.0 and TLS 1.1)",
+        "Mozilla SSL Configuration Generator"
+      ],
+      "relatedFindings": [
+        "https-not-enforced",
+        "hsts-missing",
+        "tls-invalid"
+      ],
+      "stacks": {
+        "Next.js": {
+          "before": "TLS 1.0/1.1 enabled on the platform or custom proxy",
+          "verify": "Old-protocol handshakes are rejected; the site and API routes load over TLS 1.2+.",
+          "file": "hosting/CDN TLS settings (Next.js does not terminate TLS itself)",
+          "deploy": "Change the platform TLS setting and redeploy; if a custom proxy fronts Next.js, harden that proxy instead.",
+          "after": "Minimum TLS 1.2, TLS 1.3 preferred; weak ciphers disabled at the platform/proxy.",
+          "location": "TLS protocol/cipher settings for the production domain",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "before": "ssl_protocols includes TLSv1 TLSv1.1 (or Apache equivalent)",
+          "verify": "TLS 1.0/1.1 rejected, Laravel pages and login still work over HTTPS.",
+          "file": "web-server vhost / load balancer in front of Laravel (not .env)",
+          "deploy": "Reload the web server after config test; clear Laravel config cache only if APP_URL changed.",
+          "after": "TLS 1.2+ only with ECDHE+AEAD ciphers; APP_URL stays https.",
+          "location": "TLS protocol and cipher directives of the vhost",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Express": {
+          "before": "https.createServer({ /* no minVersion */ })",
+          "verify": "Node rejects TLS 1.0/1.1 clients; normal HTTPS requests succeed.",
+          "file": "server bootstrap / reverse proxy TLS options",
+          "deploy": "Restart/redeploy the Express process or reload the proxy.",
+          "after": "https.createServer({ minVersion: 'TLSv1.2', honorCipherOrder: true, ciphers: '<ECDHE+AEAD list>' }) — or terminate TLS at a hardened proxy.",
+          "location": "https.createServer tls options (minVersion, ciphers) or proxy config",
+          "rollback": "Restore the previous reviewed Express configuration or build, restart/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "before": "ssl_protocols TLSv1 TLSv1.1 TLSv1.2;",
+          "verify": "openssl s_client -tls1_1 fails; -tls1_2 and -tls1_3 succeed.",
+          "file": "/etc/nginx/sites-available/your-site (TLS server block)",
+          "deploy": "nginx -t && systemctl reload nginx",
+          "after": "ssl_protocols TLSv1.2 TLSv1.3;\nssl_prefer_server_ciphers on;\nssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;",
+          "location": "ssl_protocols / ssl_ciphers directives",
+          "rollback": "Restore the previous reviewed Nginx configuration, run nginx -t, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "before": "SSLProtocol all -SSLv3",
+          "verify": "TLS 1.0/1.1 handshakes fail; TLS 1.2+ succeeds.",
+          "file": "*:443 VirtualHost (mod_ssl directives)",
+          "deploy": "apachectl configtest && systemctl reload apache2",
+          "after": "SSLProtocol -all +TLSv1.2 +TLSv1.3\nSSLHonorCipherOrder on\nSSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384",
+          "location": "SSLProtocol / SSLCipherSuite directives",
+          "rollback": "Restore the previous reviewed Apache configuration, run apachectl configtest, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "before": "Legacy TLS accepted on a self-hosted gateway or custom proxy",
+          "verify": "API and Auth endpoints reject TLS 1.0/1.1 and answer over TLS 1.2+.",
+          "file": "Supabase project / custom-domain TLS settings (managed)",
+          "deploy": "Apply at the gateway/proxy and redeploy; managed projects need no app change.",
+          "after": "Use the managed endpoint defaults (TLS 1.2+); for self-hosted Kong/proxy set TLS 1.2+ and strong ciphers there.",
+          "location": "platform TLS configuration for the project hostname",
+          "rollback": "Restore the previous reviewed Supabase project setting or function build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      }
+    },
+    {
+      "id": "directory-listing-enabled",
+      "title": {
+        "en": "Directory listing enabled",
+        "my": "Directory listing ဖွင့်ထားခြင်း"
+      },
+      "mechanism": {
+        "en": "When a folder has no index page, the server returns a browsable list of its files, exposing backups, uploads, configuration copies and filenames that were never linked from the site.",
+        "my": "Folder တွင် index page မရှိသောအခါ server က file စာရင်းကို ကြည့်ရှုနိုင်အောင် ပြန်ပေးသဖြင့် backup, upload, configuration မိတ္တူနှင့် site မှ link မလုပ်ထားသော filename များ ပေါ်လာသည်။"
+      },
+      "rootCause": {
+        "en": "Autoindex/Indexes was left on in the web-server configuration, or a static-file handler was pointed at a folder that contains non-public files.",
+        "my": "Web-server configuration တွင် autoindex/Indexes ဖွင့်ထားမိခြင်း၊ သို့မဟုတ် public မဟုတ်သော file များပါသော folder ကို static-file handler ညွှန်ထားမိခြင်းဖြစ်သည်။"
+      },
+      "impact": {
+        "en": "Attackers enumerate file names for free, then download the interesting ones — database dumps, .env copies, source archives — without guessing URLs.",
+        "my": "တိုက်ခိုက်သူများက filename များကို အခမဲ့ စာရင်းရပြီး database dump, .env မိတ္တူ, source archive စသော စိတ်ဝင်စားဖွယ်များကို URL ခန့်မှန်းစရာမလိုဘဲ download လုပ်နိုင်သည်။"
+      },
+      "severity": "medium",
+      "priority": "P1",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "List which folders are intentionally public (downloads, media) so the fix does not break them.",
+          "Check whether any listed file is sensitive; if so, treat it as disclosed and rotate what it contains."
+        ],
+        "my": [
+          "ရည်ရွယ်ချက်ရှိရှိ public ထားသော folder (download, media) များကို စာရင်းလုပ်ပါ — fix ကြောင့် မပျက်စေရန်။",
+          "စာရင်းပါ file တွင် sensitive ပါလျှင် ပေါက်ကြားပြီးဟု သတ်မှတ်၍ ပါဝင်သည်များကို rotate လုပ်ပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Turn listing off at the server layer for every location, then add an index page only where a folder must answer.",
+          "Move non-public files outside the web root instead of relying on listing being off.",
+          "Return 403 or 404 for folder URLs; do not redirect them to a page that confirms the folder exists."
+        ],
+        "my": [
+          "Location တိုင်းတွင် server layer မှ listing ပိတ်ပါ; folder က ဖြေရမည်ဆိုမှသာ index page ထည့်ပါ။",
+          "Public မဟုတ်သော file များကို listing ပိတ်ထားခြင်းကိုသာ အားမကိုးဘဲ web root အပြင်သို့ ရွှေ့ပါ။",
+          "Folder URL များအတွက် 403 သို့မဟုတ် 404 ပြန်ပါ; folder ရှိမှန်း အတည်ပြုသော page သို့ redirect မလုပ်ပါနှင့်။"
+        ]
+      },
+      "commonMistakes": {
+        "en": [
+          "Adding an empty index.html to one folder while listing stays on everywhere else",
+          "Hiding the listing but leaving the backup files downloadable by direct URL",
+          "Disabling listing in the app while the static-file location in Nginx/Apache still autoindexes",
+          "Forgetting upload and storage folders, which are the ones that accumulate sensitive files"
+        ],
+        "my": [
+          "Folder တစ်ခုတွင် index.html အလွတ်ထည့်ပြီး ကျန်နေရာအားလုံး listing ဖွင့်ထားဆဲ ဖြစ်ခြင်း",
+          "Listing ဖျောက်ပြီး backup file များကို direct URL ဖြင့် download ရနေဆဲ ဖြစ်ခြင်း",
+          "App တွင် ပိတ်ပြီး Nginx/Apache static location က autoindex လုပ်နေဆဲ ဖြစ်ခြင်း",
+          "Sensitive file စုပုံသော upload/storage folder များကို မေ့ခြင်း"
+        ]
+      },
+      "attackScenario": {
+        "en": "An attacker requests a folder URL such as /uploads/ or /backup/, reads the generated index, and downloads files whose names reveal versions, users or secrets — no brute force needed.",
+        "my": "တိုက်ခိုက်သူက /uploads/ သို့မဟုတ် /backup/ ကဲ့သို့ folder URL တောင်းပြီး generated index ကို ဖတ်၍ version, user သို့မဟုတ် secret ဖော်ပြသော filename ပါ file များကို brute force မလိုဘဲ download လုပ်သည်။"
+      },
+      "attackSteps": {
+        "en": [
+          "Request likely folder URLs (uploads, backup, files, storage) and note which return an index.",
+          "Read filenames, sizes and dates from the listing to pick valuable targets.",
+          "Download dumps, archives or config copies directly.",
+          "Use what was found (credentials, source, user data) for the next stage of the attack."
+        ],
+        "my": [
+          "ဖြစ်နိုင်သော folder URL (uploads, backup, files, storage) များ တောင်း၍ index ပြန်သည်များကို မှတ်ပါ။",
+          "Listing မှ filename, size, date ဖတ်၍ တန်ဖိုးရှိသော target ရွေးပါ။",
+          "Dump, archive သို့မဟုတ် config မိတ္တူများကို တိုက်ရိုက် download လုပ်ပါ။",
+          "တွေ့ရှိသည် (credential, source, user data) ကို တိုက်ခိုက်မှု နောက်အဆင့်အတွက် သုံးပါ။"
+        ]
+      },
+      "whereToFix": {
+        "en": "Web-server/static-file configuration for the folder in the evidence, and the deployment layout that places non-public files under the web root.",
+        "my": "Evidence ပါ folder အတွက် web-server/static-file configuration နှင့် public မဟုတ်သော file များကို web root အောက် ထားသော deployment layout တွင် ပြင်ပါ။"
+      },
+      "verificationSteps": {
+        "en": [
+          "Request the folder URL again and confirm 403/404 instead of a file list.",
+          "Spot-check sibling folders (uploads, storage, backup) for the same behaviour.",
+          "Confirm intentionally public downloads and media still load.",
+          "Re-run the scanner and confirm the listing evidence is gone."
+        ],
+        "my": [
+          "Folder URL ပြန်တောင်း၍ file list အစား 403/404 ရကြောင်း အတည်ပြုပါ။",
+          "ဘေးက folder (uploads, storage, backup) များတွင်လည်း တူညီစွာ စစ်ပါ။",
+          "ရည်ရွယ်ချက်ရှိရှိ public ထားသော download/media များ ရနေသေးကြောင်း စစ်ပါ။",
+          "Scanner ပြန် run ပြီး listing evidence ပျောက်ကြောင်း အတည်ပြုပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "A deliberate public download index is not a flaw if every listed file is meant to be public. Confirm the folder's purpose and contents with the owner before prioritising.",
+        "my": "စာရင်းပါ file အားလုံး public ရည်ရွယ်ထားလျှင် ရည်ရွယ်ချက်ရှိသော download index သည် အားနည်းချက် မဟုတ်ပါ။ Priority မပေးမီ folder ရည်ရွယ်ချက်နှင့် ပါဝင်မှုကို owner နှင့် အတည်ပြုပါ။"
+      },
+      "references": [
+        "OWASP Testing Guide (directory listing)",
+        "CWE-548: Exposure of Information Through Directory Listing"
+      ],
+      "relatedFindings": [
+        "technology-disclosure",
+        "source-map-reachable",
+        "swagger-spec-exposed"
+      ],
+      "stacks": {
+        "Next.js": {
+          "before": "Sensitive files placed in public/ (served to anyone who knows the path)",
+          "verify": "Folder and private-file URLs return 404/403; public assets still load.",
+          "file": "public/ folder contents and route handlers",
+          "deploy": "Redeploy after moving files out of public/.",
+          "after": "Keep only public assets in public/; serve private files from a route handler that checks authorization.",
+          "location": "static assets under public/ and any file-serving route",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "before": "autoindex on; (or Options Indexes) over public/ or storage",
+          "verify": "/storage/ and folder URLs no longer list files; uploaded public media still loads.",
+          "file": "web-server config for public/ and storage symlink",
+          "deploy": "Reload web server; re-run php artisan storage:link only if the link target changed.",
+          "after": "Listing off at the server; keep .env and backups outside public/; review what public/storage exposes.",
+          "location": "Nginx/Apache location serving public/ and public/storage",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Express": {
+          "before": "app.use(express.static('files')) over a folder with private files",
+          "verify": "Folder URLs return 404; intended static assets still serve.",
+          "file": "static-file middleware setup",
+          "deploy": "Restart/redeploy the Express process.",
+          "after": "app.use('/public', express.static('public', { index: false })) and keep private files outside the served root.",
+          "location": "express.static / serve-static options",
+          "rollback": "Restore the previous reviewed Express configuration or build, restart/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "before": "autoindex on;",
+          "verify": "GET on the folder returns 403/404, not an index page.",
+          "file": "/etc/nginx/sites-available/your-site",
+          "deploy": "nginx -t && systemctl reload nginx",
+          "after": "autoindex off;  # default; remove any 'autoindex on' and return 403 for bare folders if needed",
+          "location": "server/location blocks serving static files",
+          "rollback": "Restore the previous reviewed Nginx configuration, run nginx -t, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "before": "Options Indexes FollowSymLinks",
+          "verify": "Folder URL returns 403 Forbidden instead of a listing.",
+          "file": "VirtualHost / .htaccess for the document root",
+          "deploy": "apachectl configtest && systemctl reload apache2",
+          "after": "Options -Indexes +FollowSymLinks",
+          "location": "Options directive for the served directories",
+          "rollback": "Restore the previous reviewed Apache configuration, run apachectl configtest, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "before": "Public bucket allows listing every object name",
+          "verify": "Anonymous listing of the bucket is denied; authorized downloads still work.",
+          "file": "Storage bucket settings and policies",
+          "deploy": "Apply bucket/policy change in the dashboard or migration; no app redeploy needed.",
+          "after": "Make the bucket private and grant access through signed URLs or row-level policies scoped to the owner.",
+          "location": "bucket public/private flag and SELECT policies",
+          "rollback": "Restore the previous reviewed Supabase project setting or function build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      }
+    },
+    {
+      "id": "verbose-error-stack-trace",
+      "title": {
+        "en": "Verbose error / stack trace exposed",
+        "my": "Error အသေးစိတ် / stack trace ပေါ်နေခြင်း"
+      },
+      "mechanism": {
+        "en": "Production error responses include stack traces, file paths, framework versions or query details, handing attackers a map of the code and configuration behind the page.",
+        "my": "Production error response များတွင် stack trace, file path, framework version သို့မဟုတ် query အသေးစိတ် ပါဝင်သဖြင့် page နောက်က code/configuration မြေပုံကို တိုက်ခိုက်သူအား ပေးလိုက်သကဲ့သို့ ဖြစ်သည်။"
+      },
+      "rootCause": {
+        "en": "Debug mode or a development error handler is still enabled in production, or the framework's default error page was never replaced.",
+        "my": "Production တွင် debug mode သို့မဟုတ် development error handler ဖွင့်ထားဆဲ ဖြစ်ခြင်း၊ သို့မဟုတ် framework ၏ default error page ကို မလဲခဲ့ခြင်းဖြစ်သည်။"
+      },
+      "impact": {
+        "en": "Paths, library versions and code structure make targeted exploitation much easier and can leak secrets embedded in exception messages or environment dumps.",
+        "my": "Path, library version နှင့် code structure တို့က ပစ်မှတ်ထား တိုက်ခိုက်မှုကို လွယ်ကူစေပြီး exception message/environment dump ထဲက secret များ ပေါက်ကြားနိုင်သည်။"
+      },
+      "severity": "medium",
+      "priority": "P1",
+      "changeRisk": "low",
+      "prerequisites": {
+        "en": [
+          "Make sure full errors are logged server-side with a request ID, so hiding them from users does not blind debugging.",
+          "Check every environment that answers publicly, including staging and preview deployments."
+        ],
+        "my": [
+          "Error အပြည့်အစုံကို request ID ဖြင့် server-side log ထားပါ — user ထံ ဖျောက်ခြင်းက debugging ကို မကန်းစေရန်။",
+          "Staging/preview အပါအဝင် public ဖြေသော environment တိုင်းကို စစ်ပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Return a generic error page/message with a reference ID; keep detail in logs only.",
+          "Disable debug flags in production configuration and verify the deployed value, not only the repo value.",
+          "Cover API errors too: JSON responses must not carry exception class, trace or SQL text."
+        ],
+        "my": [
+          "Reference ID ပါသော generic error page/message ပြန်ပါ; အသေးစိတ်ကို log ထဲတွင်သာ ထားပါ။",
+          "Production configuration တွင် debug flag ပိတ်ပြီး repo တန်ဖိုးသာမက deploy ထားသော တန်ဖိုးကို စစ်ပါ။",
+          "API error များပါ ပါဝင်ပါစေ: JSON response တွင် exception class, trace သို့မဟုတ် SQL စာသား မပါရပါ။"
+        ]
+      },
+      "commonMistakes": {
+        "en": [
+          "Turning debug off in the repo but the production .env still enables it",
+          "Hiding the HTML error page while the API still returns stack traces in JSON",
+          "Showing the exception message because it is 'only' a validation error",
+          "Losing server-side logging when the verbose page is removed, then re-enabling debug to debug"
+        ],
+        "my": [
+          "Repo တွင် debug ပိတ်ပြီး production .env က ဖွင့်ထားဆဲ ဖြစ်ခြင်း",
+          "HTML error page ဖျောက်ပြီး API က JSON တွင် stack trace ပြန်နေဆဲ ဖြစ်ခြင်း",
+          "'Validation error သာ' ဟုဆိုကာ exception message ပြခြင်း",
+          "Verbose page ဖြုတ်သောအခါ server-side logging ပျောက်၍ debug ပြန်ဖွင့်ရခြင်း"
+        ]
+      },
+      "attackScenario": {
+        "en": "An attacker sends malformed input, reads the stack trace to learn framework, versions, file layout and sometimes query structure, then picks a known vulnerability or injection point that fits exactly.",
+        "my": "တိုက်ခိုက်သူက ပုံစံမမှန်သော input ပို့၍ stack trace မှ framework, version, file layout နှင့် တစ်ခါတစ်ရံ query structure သိပြီး အတိအကျ ကိုက်ညီသော သိရှိပြီး အားနည်းချက်/injection point ကို ရွေးသည်။"
+      },
+      "attackSteps": {
+        "en": [
+          "Trigger errors with malformed parameters, wrong types and missing fields.",
+          "Collect paths, versions, class names and query fragments from the responses.",
+          "Match the disclosed stack against known vulnerabilities and likely weak points.",
+          "Aim the next payload at the exact component the trace revealed."
+        ],
+        "my": [
+          "Parameter ပုံစံမှား၊ type မှား၊ field ပျောက်တို့ဖြင့် error ဖြစ်စေပါ။",
+          "Response များမှ path, version, class name နှင့် query အပိုင်းအစများ စုပါ။",
+          "ပေါ်လာသော stack ကို သိရှိပြီး အားနည်းချက်နှင့် ဖြစ်နိုင်သော weak point များနှင့် တိုက်ပါ။",
+          "နောက် payload ကို trace ဖော်ပြသော component အတိအကျသို့ ပစ်မှတ်ထားပါ။"
+        ]
+      },
+      "whereToFix": {
+        "en": "Production error handling and debug configuration of the app/API in the evidence, plus the web server's own error pages.",
+        "my": "Evidence ပါ app/API ၏ production error handling နှင့် debug configuration၊ ထို့အပြင် web server ကိုယ်ပိုင် error page များတွင် ပြင်ပါ။"
+      },
+      "verificationSteps": {
+        "en": [
+          "Repeat the request that produced the trace and confirm a generic error with no paths or versions.",
+          "Trigger errors on API routes and confirm JSON carries no exception detail.",
+          "Confirm the full error still appears in server logs under the reference ID shown to the user.",
+          "Re-run the scanner and confirm the verbose-error evidence is gone."
+        ],
+        "my": [
+          "Trace ထွက်ခဲ့သော request ပြန်လုပ်၍ path/version မပါသော generic error ရကြောင်း အတည်ပြုပါ။",
+          "API route များတွင် error ဖြစ်စေ၍ JSON တွင် exception အသေးစိတ် မပါကြောင်း စစ်ပါ။",
+          "User အား ပြသော reference ID ဖြင့် error အပြည့်အစုံ server log တွင် ရှိသေးကြောင်း စစ်ပါ။",
+          "Scanner ပြန် run ပြီး verbose-error evidence ပျောက်ကြောင်း အတည်ပြုပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "A generic framework error page that names only the product (no versions, paths or trace) is low risk. Confirm what the response actually contains before prioritising.",
+        "my": "Product အမည်သာ ပါပြီး version/path/trace မပါသော generic framework error page သည် risk နည်းသည်။ Priority မပေးမီ response တွင် တကယ် ပါသည်ကို အတည်ပြုပါ။"
+      },
+      "references": [
+        "OWASP Error Handling Cheat Sheet",
+        "CWE-209: Generation of Error Message Containing Sensitive Information"
+      ],
+      "relatedFindings": [
+        "technology-disclosure",
+        "db-error-sql-syntax",
+        "source-map-reachable"
+      ],
+      "stacks": {
+        "Next.js": {
+          "before": "throwing raw errors / returning error.stack in API JSON",
+          "verify": "Forced errors show the generic page; logs keep the full trace.",
+          "file": "app error boundaries (error.tsx / global-error.tsx) and API route handlers",
+          "deploy": "Redeploy the Next.js build.",
+          "after": "Render a generic error UI with a digest/reference; API routes return { error: 'Internal error', ref } and log the detail server-side.",
+          "location": "production error rendering and API catch blocks",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "before": "APP_DEBUG=true in production",
+          "verify": "Error pages are generic; storage/logs still records the full exception.",
+          "file": ".env (production) and exception handler",
+          "deploy": "php artisan config:clear after updating production .env; redeploy.",
+          "after": "APP_DEBUG=false\nAPP_ENV=production  # custom error views; log detail with a reference ID",
+          "location": "APP_DEBUG / APP_ENV and Handler::render",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Express": {
+          "before": "app.use(errorhandler()) // development handler in production",
+          "verify": "Triggered errors return generic JSON/HTML without stack or paths.",
+          "file": "error-handling middleware",
+          "deploy": "Restart/redeploy the Express process.",
+          "after": "NODE_ENV=production and a final handler that logs err.stack server-side but responds with a generic message + reference ID.",
+          "location": "final error handler and NODE_ENV",
+          "rollback": "Restore the previous reviewed Express configuration or build, restart/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "before": "default Nginx error pages with version footer",
+          "verify": "Upstream failures show the generic page with no version.",
+          "file": "/etc/nginx/sites-available/your-site",
+          "deploy": "nginx -t && systemctl reload nginx",
+          "after": "server_tokens off;\nerror_page 500 502 503 504 /50x.html;  # generic static page",
+          "location": "error_page directives and server_tokens",
+          "rollback": "Restore the previous reviewed Nginx configuration, run nginx -t, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "before": "ServerTokens Full / ServerSignature On",
+          "verify": "Error responses carry no version or signature footer.",
+          "file": "VirtualHost / httpd.conf",
+          "deploy": "apachectl configtest && systemctl reload apache2",
+          "after": "ServerTokens Prod\nServerSignature Off\nErrorDocument 500 /errors/500.html",
+          "location": "ServerTokens, ServerSignature and ErrorDocument",
+          "rollback": "Restore the previous reviewed Apache configuration, run apachectl configtest, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "before": "return new Response(JSON.stringify({ error: err.stack }))",
+          "verify": "Function errors are generic to callers; logs retain detail.",
+          "file": "Edge Functions and API error responses",
+          "deploy": "Redeploy the Edge Function.",
+          "after": "Log the detail (function logs) and return a generic { error: 'Internal error', ref } with status 500.",
+          "location": "function catch blocks returning error detail",
+          "rollback": "Restore the previous reviewed Supabase project setting or function build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      }
+    },
+    {
+      "id": "attack-surface-third-party-scripts",
+      "title": {
+        "en": "Third-party scripts loaded without Subresource Integrity",
+        "my": "Subresource Integrity မပါဘဲ third-party script တင်ထားခြင်း"
+      },
+      "mechanism": {
+        "en": "Scripts from other origins run with the full privileges of your page. Without an integrity hash, a compromised or changed CDN file is executed as-is in every visitor's browser.",
+        "my": "အခြား origin မှ script များသည် သင့် page ၏ အခွင့်အရေး အပြည့်ဖြင့် run သည်။ Integrity hash မရှိလျှင် ထိခိုက်သွားသော/ပြောင်းသွားသော CDN file ကို visitor တိုင်း၏ browser တွင် ဒီအတိုင်း execute လုပ်သည်။"
+      },
+      "rootCause": {
+        "en": "Analytics, chat, payment or library scripts were pasted in from vendor instructions without integrity attributes, and nobody inventories third-party origins.",
+        "my": "Analytics, chat, payment သို့မဟုတ် library script များကို vendor ညွှန်ကြားချက်မှ integrity attribute မပါဘဲ ကူးထည့်ထားပြီး third-party origin စာရင်းကို မည်သူမျှ မထိန်းသိမ်းခြင်းဖြစ်သည်။"
+      },
+      "impact": {
+        "en": "A single compromised vendor script can skim form data (including payment fields), steal sessions or deface the site for all visitors at once.",
+        "my": "Vendor script တစ်ခု ထိခိုက်ရုံဖြင့် form data (payment field အပါအဝင်) ခိုးယူခြင်း၊ session ခိုးခြင်း သို့မဟုတ် visitor အားလုံးအတွက် site ဖျက်ဆီးခြင်း ဖြစ်နိုင်သည်။"
+      },
+      "severity": "low",
+      "priority": "P2",
+      "changeRisk": "medium",
+      "prerequisites": {
+        "en": [
+          "Inventory every third-party script origin and its owner/purpose; remove the ones nobody can justify.",
+          "Check whether the vendor serves a version-pinned file — SRI only works when the file bytes are stable."
+        ],
+        "my": [
+          "Third-party script origin တိုင်းနှင့် owner/ရည်ရွယ်ချက်ကို စာရင်းလုပ်ပါ; မည်သူမျှ မရှင်းပြနိုင်သည်များကို ဖြုတ်ပါ။",
+          "Vendor က version-pinned file ပေးခြင်း ရှိ/မရှိ စစ်ပါ — SRI သည် file byte တည်ငြိမ်မှသာ အလုပ်လုပ်သည်။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" to pinned third-party script (and stylesheet) tags.",
+          "Pair SRI with a CSP script-src allowlist so new origins cannot appear unnoticed.",
+          "For scripts that change without versioning (tag managers), isolate them, review what they load, and monitor page changes instead of faking a hash."
+        ],
+        "my": [
+          "Pinned third-party script (နှင့် stylesheet) tag များတွင် integrity=\"sha384-...\" နှင့် crossorigin=\"anonymous\" ထည့်ပါ။",
+          "Origin အသစ်များ သတိမထားမိဘဲ မပေါ်လာစေရန် SRI ကို CSP script-src allowlist နှင့် တွဲသုံးပါ။",
+          "Version မပြောင်းဘဲ ပြောင်းလဲသော script (tag manager) များအတွက် hash အတု မလုပ်ဘဲ ခွဲထားခြင်း၊ တင်သည်ကို review လုပ်ခြင်းနှင့် page change monitoring လုပ်ပါ။"
+        ]
+      },
+      "commonMistakes": {
+        "en": [
+          "Adding SRI to a file the vendor updates in place, breaking the script on their next release",
+          "Copying the hash from a tutorial instead of computing it from the exact file served",
+          "Pinning the library script but leaving the tag manager free to inject anything",
+          "Forgetting crossorigin, so the browser cannot perform the integrity check"
+        ],
+        "my": [
+          "Vendor က နေရာတင် update လုပ်သော file တွင် SRI ထည့်၍ နောက် release တွင် script ပျက်ခြင်း",
+          "တင်ပေးသော file အတိအကျမှ မတွက်ဘဲ tutorial မှ hash ကူးခြင်း",
+          "Library script ကို pin လုပ်ပြီး tag manager က မည်သည်မဆို inject လုပ်ခွင့် ထားခြင်း",
+          "Crossorigin မေ့၍ browser က integrity check မလုပ်နိုင်ခြင်း"
+        ]
+      },
+      "attackScenario": {
+        "en": "An attacker compromises a small vendor or its CDN bucket and replaces a widely embedded script; every site loading it without SRI immediately runs the attacker's code in its visitors' browsers.",
+        "my": "တိုက်ခိုက်သူက vendor အသေး သို့မဟုတ် ၎င်း၏ CDN bucket ကို ထိခိုက်စေ၍ ကျယ်ကျယ်ပြန့်ပြန့် embed လုပ်ထားသော script ကို အစားထိုးသည်; SRI မပါဘဲ တင်ထားသော site တိုင်းက visitor browser များတွင် တိုက်ခိုက်သူ code ကို ချက်ချင်း run သည်။"
+      },
+      "attackSteps": {
+        "en": [
+          "Find a third-party script loaded by many sites without integrity checks.",
+          "Compromise the vendor, its build pipeline or its storage bucket.",
+          "Replace the script with a skimmer that reads form fields and cookies.",
+          "Collect data from every visitor of every embedding site until someone notices."
+        ],
+        "my": [
+          "Integrity check မပါဘဲ site များစွာ တင်ထားသော third-party script ကို ရှာပါ။",
+          "Vendor, ၎င်း၏ build pipeline သို့မဟုတ် storage bucket ကို ထိခိုက်စေပါ။",
+          "Script ကို form field နှင့် cookie ဖတ်သော skimmer ဖြင့် အစားထိုးပါ။",
+          "တစ်ဦးဦး သတိမထားမိမချင်း embed လုပ်ထားသော site တိုင်း၏ visitor တိုင်းထံမှ data စုပါ။"
+        ]
+      },
+      "whereToFix": {
+        "en": "The templates/components that emit the script tags in the evidence, plus the CSP header that governs which origins may load.",
+        "my": "Evidence ပါ script tag များ ထုတ်သော template/component များနှင့် မည်သည့် origin တင်ခွင့်ရှိသည်ကို အုပ်ချုပ်သော CSP header တွင် ပြင်ပါ။"
+      },
+      "verificationSteps": {
+        "en": [
+          "Confirm each pinned third-party tag carries a correct integrity hash and crossorigin attribute.",
+          "Temporarily alter a hash in staging and confirm the browser blocks the script.",
+          "Confirm pages still work (analytics, chat, payment) with SRI enforced.",
+          "Re-run the scanner and review the remaining third-party origins against the inventory."
+        ],
+        "my": [
+          "Pinned third-party tag တိုင်းတွင် မှန်ကန်သော integrity hash နှင့် crossorigin ပါကြောင်း အတည်ပြုပါ။",
+          "Staging တွင် hash တစ်ခု ယာယီပြောင်း၍ browser က script ပိတ်ကြောင်း စစ်ပါ။",
+          "SRI အတည်ပြုထားစဉ် page များ (analytics, chat, payment) အလုပ်လုပ်သေးကြောင်း စစ်ပါ။",
+          "Scanner ပြန် run ပြီး ကျန်သော third-party origin များကို inventory နှင့် တိုက်စစ်ပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "Some vendor scripts are intentionally unversioned and cannot carry SRI; the finding is then about inventory, CSP and monitoring rather than a missing hash. Confirm which scripts are pinned before prioritising.",
+        "my": "Vendor script အချို့သည် ရည်ရွယ်ချက်ရှိရှိ unversioned ဖြစ်ပြီး SRI မတင်နိုင်ပါ; ထိုအခါ finding သည် hash ပျောက်ခြင်းထက် inventory, CSP နှင့် monitoring အကြောင်းဖြစ်သည်။ Priority မပေးမီ မည်သည့် script pin ထားသည်ကို အတည်ပြုပါ။"
+      },
+      "references": [
+        "W3C Subresource Integrity",
+        "OWASP Third Party JavaScript Management Cheat Sheet"
+      ],
+      "relatedFindings": [
+        "csp-missing",
+        "csp-script-wildcard-source",
+        "client-endpoint-clues"
+      ],
+      "stacks": {
+        "Next.js": {
+          "before": "<Script src=\"https://cdn.example.com/lib.js\" />",
+          "verify": "Script loads with SRI; a tampered hash blocks it in staging.",
+          "file": "components/layouts using next/script or raw script tags",
+          "deploy": "Redeploy the Next.js build.",
+          "after": "<Script src=\"https://cdn.example.com/lib-1.2.3.js\" integrity=\"sha384-...\" crossOrigin=\"anonymous\" />",
+          "location": "Script component props for third-party origins",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "before": "<script src=\"https://cdn.example.com/lib.js\"></script>",
+          "verify": "Pages load vendor scripts with integrity enforced.",
+          "file": "Blade layouts (resources/views/layouts)",
+          "deploy": "Deploy views; clear view cache (php artisan view:clear).",
+          "after": "<script src=\"https://cdn.example.com/lib-1.2.3.js\" integrity=\"sha384-...\" crossorigin=\"anonymous\"></script>",
+          "location": "script/link tags for third-party assets",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Express": {
+          "before": "<script src=\"https://cdn.example.com/lib.js\"></script>",
+          "verify": "Vendor scripts load; wrong hash is blocked by the browser.",
+          "file": "server-rendered templates / static HTML",
+          "deploy": "Restart/redeploy the Express process or publish updated templates.",
+          "after": "<script src=\"https://cdn.example.com/lib-1.2.3.js\" integrity=\"sha384-...\" crossorigin=\"anonymous\"></script>",
+          "location": "script/link tags for third-party assets",
+          "rollback": "Restore the previous reviewed Express configuration or build, restart/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "before": "no CSP, or script-src *",
+          "verify": "Only allowlisted origins load; SRI present in served HTML.",
+          "file": "CSP header in the server block (SRI itself belongs in HTML)",
+          "deploy": "nginx -t && systemctl reload nginx",
+          "after": "add_header Content-Security-Policy \"script-src 'self' https://cdn.example.com; object-src 'none'; base-uri 'self'\" always;  # and add SRI in the app templates",
+          "location": "Content-Security-Policy script-src allowlist",
+          "rollback": "Restore the previous reviewed Nginx configuration, run nginx -t, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "before": "no CSP header",
+          "verify": "Only allowlisted origins load; SRI present in served HTML.",
+          "file": "VirtualHost headers (SRI itself belongs in HTML)",
+          "deploy": "apachectl configtest && systemctl reload apache2",
+          "after": "Header set Content-Security-Policy \"script-src 'self' https://cdn.example.com; object-src 'none'; base-uri 'self'\"  # and add SRI in the app templates",
+          "location": "Content-Security-Policy via mod_headers",
+          "rollback": "Restore the previous reviewed Apache configuration, run apachectl configtest, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "before": "CDN script tags without integrity in the frontend",
+          "verify": "Frontend loads third-party scripts with SRI enforced.",
+          "file": "the hosted frontend that loads Supabase (templates/components)",
+          "deploy": "Redeploy the frontend; no Supabase project change needed.",
+          "after": "Pin versions and add integrity + crossorigin in the frontend; keep the Supabase JS client bundled or pinned the same way.",
+          "location": "script tags in the frontend, not the Supabase project itself",
+          "rollback": "Restore the previous reviewed Supabase project setting or function build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      }
+    },
+    {
+      "id": "dns-spf-missing",
+      "title": {
+        "en": "SPF record missing",
+        "my": "SPF record မရှိခြင်း"
+      },
+      "mechanism": {
+        "en": "Without an SPF TXT record, receiving mail servers cannot tell which hosts may send mail for your domain, so spoofed messages using your domain are harder to reject.",
+        "my": "SPF TXT record မရှိလျှင် လက်ခံသော mail server များက သင့် domain အတွက် မည်သည့် host ပို့ခွင့်ရှိသည်ကို မသိနိုင်သဖြင့် သင့် domain သုံး၍ အတုလုပ်သော message များကို ငြင်းရန် ခက်သည်။"
+      },
+      "rootCause": {
+        "en": "The domain was set up for the website only; mail-sending services (hosting, newsletter, transactional mail) were never declared in DNS.",
+        "my": "Domain ကို website အတွက်သာ setup လုပ်ထားပြီး mail ပို့သော service (hosting, newsletter, transactional mail) များကို DNS တွင် ကြေညာမထားခြင်းဖြစ်သည်။"
+      },
+      "impact": {
+        "en": "Attackers spoof invoices, password resets and login alerts from your domain, and your legitimate mail is more likely to land in spam.",
+        "my": "တိုက်ခိုက်သူများက သင့် domain မှ invoice, password reset နှင့် login alert အတုများ ပို့နိုင်ပြီး သင့် တရားဝင် mail များလည်း spam ထဲ ရောက်နိုင်ခြေ ပိုများသည်။"
+      },
+      "severity": "medium",
+      "priority": "P2",
+      "changeRisk": "medium",
+      "prerequisites": {
+        "en": [
+          "Inventory every service that sends mail as your domain (hosting, Google/Microsoft, newsletter, app transactional mail).",
+          "Confirm who controls DNS for the domain and lower the TXT TTL before the change if you need a fast rollback."
+        ],
+        "my": [
+          "သင့် domain အဖြစ် mail ပို့သော service တိုင်း (hosting, Google/Microsoft, newsletter, app transactional mail) ကို စာရင်းလုပ်ပါ။",
+          "Domain DNS ကို မည်သူ ထိန်းချုပ်သည်ကို အတည်ပြုပြီး မြန်မြန် rollback လိုလျှင် မပြောင်းမီ TXT TTL လျှော့ပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Publish one SPF record only: v=spf1 with an include per sender and -all (hard fail) once the inventory is trusted; start with ~all while validating.",
+          "Stay under the 10 DNS-lookup limit; nested includes count toward it.",
+          "Domains that never send mail should still publish v=spf1 -all so spoofing is rejected outright."
+        ],
+        "my": [
+          "SPF record တစ်ခုတည်းသာ တင်ပါ: sender တစ်ခုချင်းအတွက် include ပါသော v=spf1 နှင့် inventory ယုံကြည်ရလျှင် -all (hard fail); စစ်ဆေးနေစဉ် ~all ဖြင့် စပါ။",
+          "DNS lookup 10 ခု ကန့်သတ်ချက်အောက် နေပါ; nested include များလည်း ပါဝင်သည်။",
+          "Mail လုံးဝ မပို့သော domain များလည်း အတုလုပ်မှုကို တန်းငြင်းရန် v=spf1 -all တင်သင့်သည်။"
+        ]
+      },
+      "commonMistakes": {
+        "en": [
+          "Publishing two SPF TXT records, which makes SPF fail with a permanent error",
+          "Using +all, which authorises the whole internet to send as your domain",
+          "Forgetting the app/transactional sender, so password-reset mail starts failing",
+          "Adding includes until the 10-lookup limit is exceeded and SPF silently breaks"
+        ],
+        "my": [
+          "SPF TXT record နှစ်ခု တင်၍ SPF permanent error ဖြစ်ခြင်း",
+          "+all သုံး၍ internet တစ်ခုလုံးကို သင့် domain အဖြစ် ပို့ခွင့်ပေးခြင်း",
+          "App/transactional sender မေ့၍ password-reset mail ကျရှုံးလာခြင်း",
+          "Lookup 10 ခု ကန့်သတ်ချက် ကျော်သည်အထိ include ထည့်၍ SPF တိတ်တဆိတ် ပျက်ခြင်း"
+        ]
+      },
+      "attackScenario": {
+        "en": "An attacker sends phishing mail that appears to come from your domain; with no SPF (and no DMARC) many receivers deliver it, and customers trust it because the domain is real.",
+        "my": "တိုက်ခိုက်သူက သင့် domain မှ လာသကဲ့သို့ phishing mail ပို့သည်; SPF (နှင့် DMARC) မရှိလျှင် လက်ခံသူများစွာက ပေးပို့ပြီး domain အစစ်ဖြစ်သဖြင့် customer များ ယုံကြည်သည်။"
+      },
+      "attackSteps": {
+        "en": [
+          "Check the domain's DNS and confirm no SPF record restricts senders.",
+          "Send spoofed mail from an attacker-controlled server using your domain in the From address.",
+          "Target customers or staff with invoices, resets or payment-change requests.",
+          "Collect credentials or payments from recipients who trusted the domain."
+        ],
+        "my": [
+          "Domain DNS စစ်၍ sender ကန့်သတ်သော SPF record မရှိကြောင်း အတည်ပြုပါ။",
+          "From address တွင် သင့် domain သုံး၍ တိုက်ခိုက်သူ server မှ အတု mail ပို့ပါ။",
+          "Customer/staff များအား invoice, reset သို့မဟုတ် payment-change တောင်းဆိုမှုဖြင့် ပစ်မှတ်ထားပါ။",
+          "Domain ကို ယုံကြည်သော လက်ခံသူများထံမှ credential/payment စုပါ။"
+        ]
+      },
+      "whereToFix": {
+        "en": "DNS zone for the sending domain (apex TXT record), coordinated with every mail-sending service the organisation uses.",
+        "my": "ပို့သော domain ၏ DNS zone (apex TXT record) တွင်၊ အဖွဲ့အစည်း သုံးသော mail ပို့ service တိုင်းနှင့် ညှိနှိုင်း၍ ပြင်ပါ။"
+      },
+      "verificationSteps": {
+        "en": [
+          "Query the apex TXT records and confirm exactly one valid v=spf1 record.",
+          "Send test mail from each legitimate sender and confirm SPF passes in the received headers.",
+          "Confirm the record stays within the 10 DNS-lookup limit.",
+          "Re-run the Codexa DNS/email-policy check and confirm the SPF warning is gone."
+        ],
+        "my": [
+          "Apex TXT record များ query လုပ်၍ မှန်ကန်သော v=spf1 record တစ်ခုတည်း ရှိကြောင်း အတည်ပြုပါ။",
+          "တရားဝင် sender တိုင်းမှ test mail ပို့၍ လက်ခံသော header တွင် SPF pass ကြောင်း စစ်ပါ။",
+          "Record သည် DNS lookup 10 ခု ကန့်သတ်ချက်အတွင်း ရှိကြောင်း စစ်ပါ။",
+          "Codexa DNS/email-policy check ပြန် run ပြီး SPF warning ပျောက်ကြောင်း အတည်ပြုပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "A subdomain that never sends mail still benefits from a null SPF record, but a parked domain with no mail and no brand value is lower priority. Confirm the domain actually sends or represents the organisation.",
+        "my": "Mail မပို့သော subdomain ပင် null SPF record မှ အကျိုးရှိသော်လည်း mail မရှိ၊ brand တန်ဖိုး မရှိသော parked domain သည် priority နိမ့်သည်။ Domain က တကယ် ပို့သည်/အဖွဲ့အစည်းကို ကိုယ်စားပြုသည်ကို အတည်ပြုပါ။"
+      },
+      "references": [
+        "RFC 7208 (Sender Policy Framework)",
+        "M3AAWG SPF guidance"
+      ],
+      "relatedFindings": [
+        "dns-dmarc-missing",
+        "generic-finding"
+      ],
+      "stacks": {
+        "Next.js": {
+          "before": "no v=spf1 TXT record",
+          "verify": "Test mail from the app passes SPF; Codexa SPF warning clears.",
+          "file": "DNS zone + transactional mail provider settings",
+          "deploy": "Publish DNS; wait for TTL propagation; no Next.js redeploy needed.",
+          "after": "TXT @ \"v=spf1 include:<mail-provider> -all\"  # one record, every sender included",
+          "location": "apex TXT record and the mail provider's sending domain setup",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "before": "no v=spf1 TXT record; app sends via an undeclared host",
+          "verify": "Password-reset and notification mail pass SPF.",
+          "file": "DNS zone + .env mail configuration",
+          "deploy": "Publish DNS; clear config cache if mail settings changed.",
+          "after": "TXT @ \"v=spf1 include:<mail-provider> -all\" and send only through declared providers.",
+          "location": "apex TXT record; MAIL_FROM_ADDRESS domain must match a declared sender",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Express": {
+          "before": "no v=spf1 TXT record",
+          "verify": "App-sent mail passes SPF in received headers.",
+          "file": "DNS zone + mail transport configuration",
+          "deploy": "Publish DNS; restart only if the transport itself changed.",
+          "after": "TXT @ \"v=spf1 include:<mail-provider> -all\"  # declare the exact transport Express uses",
+          "location": "apex TXT record; SMTP/SES/SendGrid sender declaration",
+          "rollback": "Restore the previous reviewed Express configuration or build, restart/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "before": "no v=spf1 TXT record",
+          "verify": "DNS query shows one valid SPF record.",
+          "file": "DNS zone (Nginx does not send mail for the domain)",
+          "deploy": "Publish DNS at the provider; no Nginx reload needed.",
+          "after": "TXT @ \"v=spf1 include:<mail-provider> -all\"  # or v=spf1 -all if the domain never sends mail",
+          "location": "apex TXT record at the DNS provider",
+          "rollback": "Restore the previous reviewed Nginx configuration, run nginx -t, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "before": "no v=spf1 TXT record",
+          "verify": "DNS query shows one valid SPF record.",
+          "file": "DNS zone (Apache does not send mail for the domain)",
+          "deploy": "Publish DNS at the provider; no Apache reload needed.",
+          "after": "TXT @ \"v=spf1 include:<mail-provider> -all\"  # or v=spf1 -all if the domain never sends mail",
+          "location": "apex TXT record at the DNS provider",
+          "rollback": "Restore the previous reviewed Apache configuration, run apachectl configtest, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "before": "Auth mail sent from an undeclared domain/provider",
+          "verify": "Auth emails (confirm/reset) pass SPF.",
+          "file": "DNS zone + Supabase Auth custom SMTP settings",
+          "deploy": "Publish DNS and save Auth SMTP settings; send a test auth email.",
+          "after": "Configure custom SMTP with your domain and publish TXT @ \"v=spf1 include:<smtp-provider> -all\".",
+          "location": "apex TXT record; custom SMTP sender domain declaration",
+          "rollback": "Restore the previous reviewed Supabase project setting or function build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      }
+    },
+    {
+      "id": "dns-dmarc-missing",
+      "title": {
+        "en": "DMARC record missing",
+        "my": "DMARC record မရှိခြင်း"
+      },
+      "mechanism": {
+        "en": "Without a DMARC policy at _dmarc, receivers have no instruction for mail that fails SPF/DKIM alignment and you get no reports about who is spoofing your domain.",
+        "my": "_dmarc တွင် DMARC policy မရှိလျှင် SPF/DKIM alignment ကျရှုံးသော mail အတွက် လက်ခံသူများတွင် ညွှန်ကြားချက် မရှိဘဲ သင့် domain အတုလုပ်နေသူကို report လည်း မရပါ။"
+      },
+      "rootCause": {
+        "en": "SPF/DKIM may exist per provider, but nobody published the domain-level DMARC policy or monitored aggregate reports.",
+        "my": "Provider အလိုက် SPF/DKIM ရှိနိုင်သော်လည်း domain အဆင့် DMARC policy ကို မည်သူမျှ မတင်ခဲ့၊ aggregate report ကိုလည်း မစောင့်ကြည့်ခဲ့ခြင်းဖြစ်သည်။"
+      },
+      "impact": {
+        "en": "Spoofed mail using your exact domain is delivered more often, brand phishing is invisible to you, and bulk receivers increasingly require DMARC for delivery.",
+        "my": "သင့် domain အတိအကျ သုံးသော အတု mail များ ပိုရောက်ပြီး brand phishing ကို သင် မမြင်ရဘဲ bulk receiver များကလည်း delivery အတွက် DMARC ပိုတောင်းလာသည်။"
+      },
+      "severity": "medium",
+      "priority": "P2",
+      "changeRisk": "medium",
+      "prerequisites": {
+        "en": [
+          "SPF and DKIM should already pass for every legitimate sender, or DMARC enforcement will break real mail.",
+          "Choose a mailbox or service to receive aggregate reports (rua) and someone who will read them."
+        ],
+        "my": [
+          "တရားဝင် sender တိုင်းအတွက် SPF/DKIM pass ဖြစ်ပြီးသား ဖြစ်ရမည်၊ မဟုတ်လျှင် DMARC enforcement က mail အစစ်ကို ဖျက်မည်။",
+          "Aggregate report (rua) လက်ခံမည့် mailbox/service နှင့် ဖတ်မည့်သူကို ရွေးပါ။"
+        ]
+      },
+      "implementationNotes": {
+        "en": [
+          "Start with p=none and rua reporting for a few weeks to inventory senders, then move to p=quarantine and finally p=reject.",
+          "Apply the policy to subdomains too (sp=) so attackers cannot spoof unused subdomains.",
+          "Review aggregate reports after each step; fix alignment (From domain vs SPF/DKIM domain) before tightening."
+        ],
+        "my": [
+          "Sender စာရင်းရရန် ရက်သတ္တပတ် အနည်းငယ် p=none နှင့် rua reporting ဖြင့် စပြီး p=quarantine၊ နောက်ဆုံး p=reject သို့ တက်ပါ။",
+          "အသုံးမပြုသော subdomain အတုလုပ်မရစေရန် subdomain များအတွက်ပါ policy (sp=) သက်ရောက်ပါစေ။",
+          "အဆင့်တိုင်းပြီးနောက် aggregate report review လုပ်ပါ; မတင်းကျပ်မီ alignment (From domain နှင့် SPF/DKIM domain) ပြင်ပါ။"
+        ]
+      },
+      "commonMistakes": {
+        "en": [
+          "Jumping straight to p=reject before inventorying senders and breaking legitimate mail",
+          "Publishing p=none forever and never reading the reports",
+          "Forgetting subdomains, leaving spoofable names under a protected apex",
+          "Misaligned DKIM/SPF domains that pass individually but fail DMARC alignment"
+        ],
+        "my": [
+          "Sender စာရင်း မလုပ်ဘဲ p=reject တန်းသွား၍ တရားဝင် mail ပျက်ခြင်း",
+          "p=none အမြဲထားပြီး report များ လုံးဝ မဖတ်ခြင်း",
+          "Subdomain များ မေ့၍ ကာကွယ်ထားသော apex အောက် အတုလုပ်နိုင်သော အမည်များ ကျန်ခြင်း",
+          "တစ်ခုချင်း pass ဖြစ်သော်လည်း DMARC alignment ကျသော DKIM/SPF domain မကိုက်ညီမှု"
+        ]
+      },
+      "attackScenario": {
+        "en": "An attacker spoofs your exact domain to customers; without DMARC, receivers that would have rejected the message deliver it, and you never see reports revealing the campaign.",
+        "my": "တိုက်ခိုက်သူက သင့် domain အတိအကျကို customer များထံ အတုလုပ်ပို့သည်; DMARC မရှိလျှင် ငြင်းမည့် လက်ခံသူများက ပေးပို့ပြီး campaign ကို ဖော်ပြသော report ကိုလည်း သင် မမြင်ရပါ။"
+      },
+      "attackSteps": {
+        "en": [
+          "Confirm _dmarc has no policy record for the target domain.",
+          "Send mail spoofing the exact From domain from attacker infrastructure.",
+          "Receivers without a DMARC instruction deliver based on content alone.",
+          "Harvest credentials/payments while the domain owner sees no reports."
+        ],
+        "my": [
+          "Target domain အတွက် _dmarc တွင် policy record မရှိကြောင်း အတည်ပြုပါ။",
+          "From domain အတိအကျ အတုလုပ်၍ တိုက်ခိုက်သူ infrastructure မှ mail ပို့ပါ။",
+          "DMARC ညွှန်ကြားချက် မရှိသော လက်ခံသူများက content ပေါ်မူတည်၍ ပေးပို့သည်။",
+          "Domain owner က report မမြင်ရစဉ် credential/payment စုပါ။"
+        ]
+      },
+      "whereToFix": {
+        "en": "DNS zone: TXT record at _dmarc for the organisational domain, after SPF/DKIM alignment is confirmed for all senders.",
+        "my": "DNS zone: sender အားလုံးအတွက် SPF/DKIM alignment အတည်ပြုပြီးနောက် organisational domain ၏ _dmarc တွင် TXT record တင်ပါ။"
+      },
+      "verificationSteps": {
+        "en": [
+          "Query _dmarc TXT and confirm a valid v=DMARC1 record with the intended policy.",
+          "Send test mail from each legitimate sender and confirm DMARC passes (aligned SPF or DKIM).",
+          "Confirm aggregate reports start arriving at the rua address within a few days.",
+          "Re-run the Codexa DNS/email-policy check and confirm the DMARC warning is gone."
+        ],
+        "my": [
+          "_dmarc TXT query လုပ်၍ ရည်ရွယ်သော policy ပါ မှန်ကန်သည့် v=DMARC1 record အတည်ပြုပါ။",
+          "တရားဝင် sender တိုင်းမှ test mail ပို့၍ DMARC pass (aligned SPF သို့မဟုတ် DKIM) ကြောင်း စစ်ပါ။",
+          "ရက်အနည်းငယ်အတွင်း rua address သို့ aggregate report စရောက်ကြောင်း စစ်ပါ။",
+          "Codexa DNS/email-policy check ပြန် run ပြီး DMARC warning ပျောက်ကြောင်း အတည်ပြုပါ။"
+        ]
+      },
+      "falsePositiveNotes": {
+        "en": "A domain that never sends mail still benefits from p=reject, but a newly registered domain with no mail and no brand use is lower priority. Confirm the domain's role before prioritising.",
+        "my": "Mail မပို့သော domain ပင် p=reject မှ အကျိုးရှိသော်လည်း mail မရှိ brand အသုံး မရှိသော domain အသစ်သည် priority နိမ့်သည်။ Priority မပေးမီ domain ၏ အခန်းကဏ္ဍ အတည်ပြုပါ။"
+      },
+      "references": [
+        "RFC 7489 (DMARC)",
+        "M3AAWG DMARC guidance"
+      ],
+      "relatedFindings": [
+        "dns-spf-missing",
+        "generic-finding"
+      ],
+      "stacks": {
+        "Next.js": {
+          "before": "no _dmarc TXT record",
+          "verify": "App mail passes DMARC; reports arrive at rua.",
+          "file": "DNS zone + transactional mail provider (DKIM setup)",
+          "deploy": "Publish DNS in stages; no Next.js redeploy needed.",
+          "after": "TXT _dmarc \"v=DMARC1; p=none; rua=mailto:dmarc@example.com\" then quarantine/reject after reports are clean",
+          "location": "_dmarc TXT record; provider DKIM alignment for the From domain",
+          "rollback": "Restore the previous reviewed Next.js configuration or build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Laravel": {
+          "before": "no _dmarc TXT record",
+          "verify": "Notification/reset mail passes DMARC alignment.",
+          "file": "DNS zone + mail provider DKIM for MAIL_FROM_ADDRESS domain",
+          "deploy": "Publish DNS in stages; clear config cache only if mail settings changed.",
+          "after": "TXT _dmarc \"v=DMARC1; p=none; rua=mailto:dmarc@example.com\" then tighten to p=reject",
+          "location": "_dmarc TXT record and aligned DKIM signing",
+          "rollback": "Restore the previous reviewed Laravel configuration or build, reload/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Express": {
+          "before": "no _dmarc TXT record",
+          "verify": "App-sent mail passes DMARC; spoofed mail is rejected at p=reject.",
+          "file": "DNS zone + mail transport DKIM signing",
+          "deploy": "Publish DNS in stages; restart only if transport config changed.",
+          "after": "TXT _dmarc \"v=DMARC1; p=none; rua=mailto:dmarc@example.com\" then tighten to p=reject",
+          "location": "_dmarc TXT record; transport DKIM selector for the From domain",
+          "rollback": "Restore the previous reviewed Express configuration or build, restart/redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        },
+        "Nginx": {
+          "before": "no _dmarc TXT record",
+          "verify": "DNS query shows a valid DMARC policy.",
+          "file": "DNS zone (Nginx does not send mail for the domain)",
+          "deploy": "Publish DNS at the provider; no Nginx reload needed.",
+          "after": "TXT _dmarc \"v=DMARC1; p=reject; rua=mailto:dmarc@example.com\"  # p=none first if the domain does send mail",
+          "location": "_dmarc TXT record at the DNS provider",
+          "rollback": "Restore the previous reviewed Nginx configuration, run nginx -t, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Apache": {
+          "before": "no _dmarc TXT record",
+          "verify": "DNS query shows a valid DMARC policy.",
+          "file": "DNS zone (Apache does not send mail for the domain)",
+          "deploy": "Publish DNS at the provider; no Apache reload needed.",
+          "after": "TXT _dmarc \"v=DMARC1; p=reject; rua=mailto:dmarc@example.com\"  # p=none first if the domain does send mail",
+          "location": "_dmarc TXT record at the DNS provider",
+          "rollback": "Restore the previous reviewed Apache configuration, run apachectl configtest, reload, and confirm the original evidence is understood before closing the change."
+        },
+        "Supabase": {
+          "before": "Auth mail from a domain with no DMARC policy",
+          "verify": "Auth emails pass DMARC; reports arrive at rua.",
+          "file": "DNS zone + Supabase Auth custom SMTP (DKIM)",
+          "deploy": "Publish DNS in stages and save Auth SMTP settings; send test auth mail.",
+          "after": "Set up custom SMTP with aligned DKIM, then TXT _dmarc \"v=DMARC1; p=none; rua=mailto:dmarc@example.com\" and tighten.",
+          "location": "_dmarc TXT record; custom SMTP DKIM alignment",
+          "rollback": "Restore the previous reviewed Supabase project setting or function build, redeploy the affected layer, and confirm the original evidence is understood before closing the change."
+        }
+      }
     }
   ],
   "stacks": [
